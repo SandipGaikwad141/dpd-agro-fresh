@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "DPD Agro Fresh",
+    "slug": "dpd-agro-fresh",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "dpdagrofresh",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.dpdagrofresh.app"
+    },
+    "android": {
+      "package": "com.dpdagrofresh.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#F2F7F2"
+      }
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
