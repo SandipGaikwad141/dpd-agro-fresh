@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { LanguageProvider } from "../lib/i18n/LanguageContext"; // <-- Changed to relative path
 
 export const metadata: Metadata = {
   title: "DPD Agro Fresh",
@@ -14,11 +13,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>
-        <LanguageProvider>
-          {children}
-        </LanguageProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
