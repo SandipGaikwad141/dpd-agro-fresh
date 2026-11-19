@@ -24,10 +24,18 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 w-full border-b border-neutral-200 bg-warm-white/90 backdrop-blur-md">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         
-        {/* Logo */}
+        {/* Logo Area */}
         <Link href="/" className="flex items-center gap-2">
-          <Image src="/logo.png" alt="DPD Agro Fresh" width={48} height={48} className="object-contain" priority />
-          <span className="hidden sm:block text-xl font-bold text-forest-700 tracking-tight">
+          <Image 
+            src="/logo.png" 
+            alt="DPD Agro Fresh Logo" 
+            width={44} 
+            height={44} 
+            className="object-contain" 
+            priority
+          />
+          {/* Removed the hidden class so it shows on mobile, just made the font slightly smaller */}
+          <span className="block text-base sm:text-xl font-bold text-forest-700 tracking-tight">
             DPD Agro Fresh
           </span>
         </Link>
@@ -35,13 +43,17 @@ export default function Navbar() {
         {/* Desktop Navigation */}
         <nav className="hidden lg:flex lg:gap-6">
           {links.map((link) => (
-            <Link key={link.name} href={link.href} className="text-sm font-medium text-neutral-600 transition-colors hover:text-forest-600">
+            <Link
+              key={link.name}
+              href={link.href}
+              className="text-sm font-medium text-neutral-600 transition-colors hover:text-forest-600"
+            >
               {link.name}
             </Link>
           ))}
         </nav>
 
-        {/* Right Side: Language & Admin */}
+        {/* Right Side: Language & Admin (Desktop) */}
         <div className="hidden lg:flex items-center gap-5">
           
           {/* Language Switcher */}
@@ -69,17 +81,22 @@ export default function Navbar() {
         </div>
 
         {/* Mobile Menu Button */}
-        <button className="lg:hidden text-neutral-600" onClick={() => setIsOpen(!isOpen)}>
+        <button className="lg:hidden text-neutral-600 p-2" onClick={() => setIsOpen(!isOpen)}>
           {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>
 
       {/* Mobile Navigation */}
       {isOpen && (
-        <div className="border-t border-neutral-200 bg-white lg:hidden">
+        <div className="border-t border-neutral-200 bg-white lg:hidden shadow-lg absolute w-full">
           <div className="space-y-1 px-4 pb-6 pt-2">
             {links.map((link) => (
-              <Link key={link.name} href={link.href} onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2 text-base font-medium text-neutral-700 hover:bg-forest-50 hover:text-forest-700">
+              <Link 
+                key={link.name} 
+                href={link.href} 
+                onClick={() => setIsOpen(false)} 
+                className="block rounded-lg px-3 py-2 text-base font-medium text-neutral-700 hover:bg-forest-50 hover:text-forest-700"
+              >
                 {link.name}
               </Link>
             ))}
