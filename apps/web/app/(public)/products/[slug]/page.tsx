@@ -1,57 +1,79 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/server";
-import { notFound } from "next/navigation";
-import { ChevronRight, MapPin, Package, ShieldCheck, Scale, MessageCircle } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ChevronRight, MapPin, Package, ShieldCheck, Scale, MessageCircle, Loader2 } from "lucide-react";
 
-// Same helper function
-function getProductImage(name: string) {
+function getFallbackImage(name: string) {
   const n = name.toLowerCase();
   if (n.includes("capsicum") || n.includes("pepper")) return "https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&q=80&w=800";
   if (n.includes("broccoli")) return "https://images.unsplash.com/photo-1459411621453-7b03977f4bfc?auto=format&fit=crop&q=80&w=800";
-  if (n.includes("mango")) return "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&q=80&w=800";
-  if (n.includes("apple")) return "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&q=80&w=800";
-  if (n.includes("pulse") || n.includes("grain") || n.includes("dal")) return "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&q=80&w=800";
   return "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&q=80&w=800";
 }
 
-export default async function ProductDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const supabase = await createClient();
+export default function ProductDetailPage() {
+  const params = useParams();
+  const slug = params.slug as string;
+  const supabase = createClient();
 
-  // Fetch the specific product
-  const { data: product, error } = await supabase
-    .from("products")
-    .select(`
-      id, name, slug, description, grade, origin, packaging, min_order_quantity, unit, is_available,
-      categories ( name, slug )
-    `)
-    .eq("slug", slug)
-    .single();
+  const [product, setProduct] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  
+  // State for Order Form
+  const [quantity, setQuantity] = useState("");
+  const [location, setLocation] = useState("");
 
-  if (error || !product) {
-    notFound(); // Shows the Next.js 404 page
+  useEffect(() => {
+    const fetchProduct = async () => {
+      const { data, error } = await supabase
+        .from("products")
+        .select(`
+          id, name, slug, description, grade, origin, packaging, min_order_quantity, unit, is_available, image_url,
+          categories ( name, slug )
+        `)
+        .eq("slug", slug)
+        .single();
+
+      if (!error && data) {
+        setProduct(data);
+        setQuantity(data.min_order_quantity.toString()); // Default to MOQ
+      }
+      setLoading(false);
+    };
+
+    if (slug) fetchProduct();
+  }, [slug, supabase]);
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-forest-600" />
+      </div>
+    );
   }
 
-  // Setup WhatsApp link (using a placeholder number for now)
-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999";
-  const whatsappMessage = encodeURIComponent(`Hello DPD Agro Fresh, I am interested in bulk purchasing ${product.name}. Could you please provide a quotation?`);
-  const whatsappLink = `https://wa.me/${whatsappNumber}?text=${whatsappMessage}`;
+  if (!product) {
+    return <div className="p-10 text-center text-red-500">Product not found.</div>;
+  }
+
+  // Setup WhatsApp Link
+  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999"; // Fallback
+  const message = `Hello DPD Agro Fresh, I would like to place a bulk order:\n\n*Product:* ${product.name}\n*Quantity:* ${quantity} ${product.unit}\n*Delivery Location:* ${location}\n\nPlease confirm the final price and availability.`;
+  const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
   return (
     <div className="bg-neutral-50 min-h-screen py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         
         {/* Breadcrumbs */}
-        <nav className="flex items-center text-sm text-neutral-500 mb-8">
+        <nav className="flex items-center text-sm text-neutral-500 mb-8 overflow-x-auto whitespace-nowrap pb-2">
           <Link href="/" className="hover:text-forest-600">Home</Link>
-          <ChevronRight className="h-4 w-4 mx-2" />
+          <ChevronRight className="h-4 w-4 mx-2 shrink-0" />
           <Link href="/products" className="hover:text-forest-600">Products</Link>
-          <ChevronRight className="h-4 w-4 mx-2" />
+          <ChevronRight className="h-4 w-4 mx-2 shrink-0" />
           <span className="text-neutral-900 font-medium truncate">{product.name}</span>
         </nav>
 
@@ -60,7 +82,7 @@ export default async function ProductDetailPage({
           {/* Product Image */}
           <div className="relative aspect-square overflow-hidden rounded-2xl bg-white border border-neutral-200">
             <Image
-              src={getProductImage(product.name)}
+              src={product.image_url || getFallbackImage(product.name)}
               alt={product.name}
               fill
               priority
@@ -118,26 +140,60 @@ export default async function ProductDetailPage({
               </div>
             </div>
 
-            {/* Call to Actions */}
-            <div className="mt-8 space-y-4">
-              <button className="w-full rounded-xl bg-forest-600 py-4 text-center text-lg font-bold text-white transition hover:bg-forest-700 shadow-md shadow-forest-600/20">
-                Request Bulk Quotation
-              </button>
+            {/* ORDER FORM & WHATSAPP BUTTON */}
+            <div className="mt-8 bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm">
+              <h2 className="text-lg font-bold text-neutral-900 mb-4">Place Bulk Order</h2>
               
+              <div className="space-y-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">
+                    Required Quantity ({product.unit})
+                  </label>
+                  <input 
+                    type="number" 
+                    min={product.min_order_quantity}
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                    className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 text-neutral-900 focus:border-forest-500 focus:outline-none"
+                  />
+                  <p className="text-xs text-neutral-500 mt-1">Minimum: {product.min_order_quantity} {product.unit}</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">
+                    Delivery Location / City
+                  </label>
+                  <input 
+                    type="text" 
+                    placeholder="e.g. Pune, Maharashtra"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 text-neutral-900 focus:border-forest-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <a 
                 href={whatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-4 text-center text-lg font-bold text-white transition hover:bg-[#20bd5a] shadow-md shadow-[#25D366]/20"
+                className={`w-full flex items-center justify-center gap-2 rounded-xl py-4 text-center text-lg font-bold text-white transition shadow-md ${
+                  location && quantity 
+                  ? "bg-[#25D366] hover:bg-[#20bd5a] shadow-[#25D366]/20" 
+                  : "bg-neutral-400 cursor-not-allowed"
+                }`}
+                onClick={(e) => {
+                  if (!location || !quantity) {
+                    e.preventDefault();
+                    alert("Please enter quantity and delivery location.");
+                  }
+                }}
               >
                 <MessageCircle className="h-6 w-6" />
-                Enquire via WhatsApp
+                Order on WhatsApp
               </a>
             </div>
 
-            <p className="mt-6 text-sm text-center text-neutral-500">
-              Prices are negotiated based on volume. Contact us for a custom quote.
-            </p>
           </div>
         </div>
       </div>
