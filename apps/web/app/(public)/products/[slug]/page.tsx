@@ -50,8 +50,7 @@ export default function ProductDetailPage() {
     if (slug) fetchProduct();
   }, [slug, supabase]);
 
-  // Handle "Use My Current Location" Button
-    const handleGetLocation = () => {
+  const handleGetLocation = () => {
     if (!navigator.geolocation) {
       alert("Geolocation is not supported by your browser.");
       return;
@@ -64,10 +63,9 @@ export default function ProductDetailPage() {
         const { latitude, longitude } = position.coords;
         
         try {
-          // We can ask Nominatim for a more specific zoom level (18 is building level)
           const response = await fetch(
             `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&zoom=18&addressdetails=1`,
-            { headers: { "User-Agent": "DPDAgroFresh/1.0 (contact@yourdomain.com)" } }
+            { headers: { "User-Agent": "DPDAgroFresh/1.0" } }
           );
           
           if (response.ok) {
@@ -89,18 +87,13 @@ export default function ProductDetailPage() {
       },
       (error) => {
         console.error("Location error:", error);
-        // Give a more specific error message
-        let errorMsg = "Unable to retrieve your location. ";
-        if (error.code === 1) errorMsg += "Permission denied.";
-        else if (error.code === 2) errorMsg += "Position unavailable.";
-        else if (error.code === 3) errorMsg += "Request timed out.";
-        alert(errorMsg + " Please check your browser permissions or type the location manually.");
+        alert("Unable to retrieve your location. Please check your browser permissions or type the location manually.");
         setIsLocating(false);
       },
-      // These options force the browser to try and get the most accurate reading possible
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   };
+
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -113,7 +106,6 @@ export default function ProductDetailPage() {
     return <div className="p-10 text-center text-red-500">Product not found.</div>;
   }
 
-  // Setup WhatsApp Link
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999";
   const message = `Hello DPD Agro Fresh, I would like to place a bulk order:\n\n*Product:* ${product.name}\n*Quantity:* ${quantity} ${product.unit}\n*Delivery Location:* ${location}\n\nPlease confirm the final price and availability.`;
   const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
@@ -201,7 +193,7 @@ export default function ProductDetailPage() {
               <div className="space-y-4 mb-6">
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">
-                    Required Quantity ({product.unit})
+                    Required Quantity ({product.unit}) <span className="text-red-500">*</span>
                   </label>
                   <input 
                     type="number" 
@@ -215,30 +207,35 @@ export default function ProductDetailPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-neutral-700 mb-1">
-                    Delivery Location / City
+                    Delivery Location / City <span className="text-red-500">*</span>
                   </label>
                   <div className="flex gap-2">
                     <input 
                       type="text" 
-                      placeholder="e.g. Pune, Maharashtra"
+                      placeholder="e.g. Shop Name, Street, City" 
                       value={location}
                       onChange={(e) => setLocation(e.target.value)}
                       className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 text-neutral-900 focus:border-forest-500 focus:outline-none"
+                      required
                     />
+                    {/* The md:hidden class hides this button on desktop/tablets */}
                     <button 
                       type="button"
                       onClick={handleGetLocation}
                       disabled={isLocating}
-                      className="shrink-0 flex items-center justify-center gap-2 rounded-lg bg-forest-50 px-4 py-2 text-sm font-semibold text-forest-700 hover:bg-forest-100 transition disabled:opacity-50"
+                      className="md:hidden shrink-0 flex items-center justify-center gap-2 rounded-lg bg-forest-50 px-4 py-2 text-sm font-semibold text-forest-700 hover:bg-forest-100 transition disabled:opacity-50"
                     >
                       {isLocating ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <LocateFixed className="h-4 w-4" />
                       )}
-                      <span className="hidden sm:inline">Locate Me</span>
+                      <span className="hidden sm:inline">Locate</span>
                     </button>
                   </div>
+                  <p className="text-xs text-neutral-500 mt-1">
+                    Please verify and add specific details (shop name, landmark) for accurate delivery.
+                  </p>
                 </div>
               </div>
 
@@ -254,7 +251,7 @@ export default function ProductDetailPage() {
                 onClick={(e) => {
                   if (!location || !quantity) {
                     e.preventDefault();
-                    alert("Please enter quantity and delivery location.");
+                    alert("Please fill in the quantity and delivery location to proceed.");
                   }
                 }}
               >
