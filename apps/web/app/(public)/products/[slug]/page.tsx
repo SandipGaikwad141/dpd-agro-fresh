@@ -51,7 +51,7 @@ export default function ProductDetailPage() {
   }, [slug, supabase]);
 
   // Handle "Use My Current Location" Button
-  const handleGetLocation = () => {
+    const handleGetLocation = () => {
     if (!navigator.geolocation) {
       alert("Geolocation is not supported by your browser.");
       return;
@@ -64,10 +64,10 @@ export default function ProductDetailPage() {
         const { latitude, longitude } = position.coords;
         
         try {
-          // Use OpenStreetMap Nominatim for free reverse geocoding
+          // We can ask Nominatim for a more specific zoom level (18 is building level)
           const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&zoom=16&addressdetails=1`,
-            { headers: { "User-Agent": "DPDAgroFresh/1.0" } }
+            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&zoom=18&addressdetails=1`,
+            { headers: { "User-Agent": "DPDAgroFresh/1.0 (contact@yourdomain.com)" } }
           );
           
           if (response.ok) {
@@ -82,7 +82,6 @@ export default function ProductDetailPage() {
           }
         } catch (error) {
           console.error("Geocoding error:", error);
-          // Fallback to raw coordinates if the API fails
           setLocation(`${latitude}, ${longitude}`);
         } finally {
           setIsLocating(false);
@@ -90,13 +89,18 @@ export default function ProductDetailPage() {
       },
       (error) => {
         console.error("Location error:", error);
-        alert("Unable to retrieve your location. Please check your browser permissions or type the location manually.");
+        // Give a more specific error message
+        let errorMsg = "Unable to retrieve your location. ";
+        if (error.code === 1) errorMsg += "Permission denied.";
+        else if (error.code === 2) errorMsg += "Position unavailable.";
+        else if (error.code === 3) errorMsg += "Request timed out.";
+        alert(errorMsg + " Please check your browser permissions or type the location manually.");
         setIsLocating(false);
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      // These options force the browser to try and get the most accurate reading possible
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   };
-
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center">
