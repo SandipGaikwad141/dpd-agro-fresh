@@ -5,7 +5,7 @@ import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronRight, MapPin, Package, ShieldCheck, Scale, MessageCircle, Loader2 } from "lucide-react";
+import { ChevronRight, MapPin, Package, ShieldCheck, Scale, MessageCircle, Loader2, LocateFixed } from "lucide-react";
 
 function getFallbackImage(name: string) {
   const n = name.toLowerCase();
@@ -25,6 +25,9 @@ export default function ProductDetailPage() {
   // State for Order Form
   const [quantity, setQuantity] = useState("");
   const [location, setLocation] = useState("");
+  
+  // State for Geolocation
+  const [isLocating, setIsLocating] = useState(false);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -39,13 +42,60 @@ export default function ProductDetailPage() {
 
       if (!error && data) {
         setProduct(data);
-        setQuantity(data.min_order_quantity.toString()); // Default to MOQ
+        setQuantity(data.min_order_quantity.toString());
       }
       setLoading(false);
     };
 
     if (slug) fetchProduct();
   }, [slug, supabase]);
+
+  // Handle "Use My Current Location" Button
+  const handleGetLocation = () => {
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser.");
+      return;
+    }
+
+    setIsLocating(true);
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        
+        try {
+          // Use OpenStreetMap Nominatim for free reverse geocoding
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&zoom=16&addressdetails=1`,
+            { headers: { "User-Agent": "DPDAgroFresh/1.0" } }
+          );
+          
+          if (response.ok) {
+            const data = await response.json();
+            if (data.display_name) {
+              setLocation(data.display_name);
+            } else {
+              setLocation(`${latitude}, ${longitude}`);
+            }
+          } else {
+            setLocation(`${latitude}, ${longitude}`);
+          }
+        } catch (error) {
+          console.error("Geocoding error:", error);
+          // Fallback to raw coordinates if the API fails
+          setLocation(`${latitude}, ${longitude}`);
+        } finally {
+          setIsLocating(false);
+        }
+      },
+      (error) => {
+        console.error("Location error:", error);
+        alert("Unable to retrieve your location. Please check your browser permissions or type the location manually.");
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
 
   if (loading) {
     return (
@@ -60,7 +110,7 @@ export default function ProductDetailPage() {
   }
 
   // Setup WhatsApp Link
-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999"; // Fallback
+  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999";
   const message = `Hello DPD Agro Fresh, I would like to place a bulk order:\n\n*Product:* ${product.name}\n*Quantity:* ${quantity} ${product.unit}\n*Delivery Location:* ${location}\n\nPlease confirm the final price and availability.`;
   const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
@@ -163,13 +213,28 @@ export default function ProductDetailPage() {
                   <label className="block text-sm font-medium text-neutral-700 mb-1">
                     Delivery Location / City
                   </label>
-                  <input 
-                    type="text" 
-                    placeholder="e.g. Pune, Maharashtra"
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 text-neutral-900 focus:border-forest-500 focus:outline-none"
-                  />
+                  <div className="flex gap-2">
+                    <input 
+                      type="text" 
+                      placeholder="e.g. Pune, Maharashtra"
+                      value={location}
+                      onChange={(e) => setLocation(e.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 text-neutral-900 focus:border-forest-500 focus:outline-none"
+                    />
+                    <button 
+                      type="button"
+                      onClick={handleGetLocation}
+                      disabled={isLocating}
+                      className="shrink-0 flex items-center justify-center gap-2 rounded-lg bg-forest-50 px-4 py-2 text-sm font-semibold text-forest-700 hover:bg-forest-100 transition disabled:opacity-50"
+                    >
+                      {isLocating ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <LocateFixed className="h-4 w-4" />
+                      )}
+                      <span className="hidden sm:inline">Locate Me</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
