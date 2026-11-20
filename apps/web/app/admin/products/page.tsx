@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Plus, Loader2, Image as ImageIcon } from "lucide-react";
+import { Plus, Loader2, Image as ImageIcon, Edit, X } from "lucide-react";
 
 type Category = { id: string; name: string; };
 type Product = {
-  id: string; name: string; slug: string; origin: string | null; packaging: string | null;
-  min_order_quantity: number; unit: string; is_available: boolean; image_url: string | null;
-  categories: { name: string } | null;
+  id: string; name: string; slug: string; description: string | null; is_available: boolean; image_url: string | null;
+  category_id: string; categories: { name: string } | null;
 };
 
 export default function ProductsPage() {
@@ -18,16 +17,14 @@ export default function ProductsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Form state
+  // Form State
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
-  const [origin, setOrigin] = useState("");
-  const [packaging, setPackaging] = useState("");
-  const [moq, setMoq] = useState("1");
-  const [unit, setUnit] = useState("kg");
+  const [categoryId, setCategoryId] = useState("");
+  const [isAvailable, setIsAvailable] = useState(true);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
 
   const supabase = createClient();
 
@@ -38,7 +35,7 @@ export default function ProductsPage() {
 
     const { data: prodData, error: prodError } = await supabase
       .from("products")
-      .select(`id, name, slug, origin, packaging, min_order_quantity, unit, is_available, image_url, categories ( name )`)
+      .select(`id, name, slug, description, is_available, image_url, category_id, categories ( name )`)
       .order("created_at", { ascending: false });
 
     if (prodError) setError(prodError.message);
@@ -48,50 +45,73 @@ export default function ProductsPage() {
 
   useEffect(() => { fetchData(); }, []);
 
-  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newName = e.target.value;
-    setName(newName);
-    setSlug(newName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, ""));
+  const handleEditClick = (product: Product) => {
+    setEditingId(product.id);
+    setName(product.name);
+    setDescription(product.description || "");
+    setCategoryId(product.category_id);
+    setIsAvailable(product.is_available);
+    setExistingImageUrl(product.image_url);
+    setImageFile(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleAddProduct = async (e: React.FormEvent) => {
+  const resetForm = () => {
+    setEditingId(null);
+    setName("");
+    setDescription("");
+    setCategoryId("");
+    setIsAvailable(true);
+    setImageFile(null);
+    setExistingImageUrl(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!categoryId) { setError("Please select a category."); return; }
     setIsSubmitting(true);
     setError(null);
 
-    let uploadedImageUrl = null;
+    let uploadedImageUrl = existingImageUrl;
 
-    // 1. Upload Image if selected
+    // 1. Upload New Image if selected
     if (imageFile) {
       const fileExt = imageFile.name.split('.').pop();
       const fileName = `${Date.now()}.${fileExt}`;
       
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from("product-images")
-        .upload(fileName, imageFile);
-
+      const { error: uploadError } = await supabase.storage.from("product-images").upload(fileName, imageFile);
       if (uploadError) {
         setError(`Image Upload Error: ${uploadError.message}`);
         setIsSubmitting(false);
         return;
       }
-
-      // Get public URL
       const { data: { publicUrl } } = supabase.storage.from("product-images").getPublicUrl(fileName);
       uploadedImageUrl = publicUrl;
     }
 
-    // 2. Save Product to Database
-    const { error } = await supabase.from("products").insert([{
-      name, slug, category_id: categoryId, description, origin, packaging,
-      min_order_quantity: Number(moq), unit, image_url: uploadedImageUrl,
-    }]);
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "");
 
-    if (error) {
-      setError(error.message);
+    // 2. Insert or Update Database
+    const payload = {
+      name, slug, description, category_id: categoryId, is_available: isAvailable,
+      image_url: uploadedImageUrl,
+      // Set old required fields to default values so database doesn't crash
+      min_order_quantity: 1, unit: "kg", origin: "India", packaging: "Bulk" 
+    };
+
+    let dbError;
+    if (editingId) {
+      const { error } = await supabase.from("products").update(payload).eq("id", editingId);
+      dbError = error;
     } else {
-      setName(""); setSlug(""); setDescription(""); setOrigin(""); setPackaging(""); setMoq("1"); setCategoryId(""); setImageFile(null);
+      const { error } = await supabase.from("products").insert([payload]);
+      dbError = error;
+    }
+
+    if (dbError) {
+      setError(dbError.message);
+    } else {
+      resetForm();
       await fetchData();
     }
     setIsSubmitting(false);
@@ -101,78 +121,72 @@ export default function ProductsPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold text-forest-700">Products</h1>
-        <p className="mt-2 text-neutral-600">Manage your wholesale product catalogue and photos.</p>
+        <p className="mt-2 text-neutral-600">Manage your wholesale catalogue.</p>
       </div>
 
       {error && <div className="rounded-lg bg-red-50 p-4 text-sm text-red-600 border border-red-100">{error}</div>}
 
       <div className="grid gap-8 lg:grid-cols-3">
+        {/* Form */}
         <div className="lg:col-span-1">
-          <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-neutral-800 flex items-center gap-2 mb-4">
-              <Plus className="h-5 w-5 text-forest-600" /> Add Product
-            </h2>
-            
-            {categories.length === 0 ? (
-              <p className="text-sm text-amber-600 bg-amber-50 p-3 rounded-lg">Add a Category first.</p>
-            ) : (
-              <form onSubmit={handleAddProduct} className="space-y-4">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-neutral-700">Category</label>
-                  <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required className="w-full rounded-lg border border-neutral-300 px-4 py-2">
-                    <option value="">Select a category...</option>
-                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-neutral-700">Product Name</label>
-                  <input type="text" value={name} onChange={handleNameChange} required className="w-full rounded-lg border border-neutral-300 px-4 py-2" placeholder="e.g. Green Capsicum" />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-neutral-700">Product Image</label>
-                  <div className="flex items-center gap-3">
-                    <label className="flex-1 cursor-pointer bg-neutral-50 border border-neutral-300 border-dashed rounded-lg p-3 text-center text-sm text-neutral-500 hover:bg-neutral-100">
-                      <ImageIcon className="h-5 w-5 mx-auto mb-1 text-neutral-400" />
-                      {imageFile ? imageFile.name : "Click to upload image"}
-                      <input type="file" accept="image/*" className="hidden" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />
-                    </label>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="mb-1 block text-sm font-medium text-neutral-700">Origin</label>
-                    <input type="text" value={origin} onChange={(e) => setOrigin(e.target.value)} className="w-full rounded-lg border border-neutral-300 px-4 py-2" placeholder="Maharashtra" />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-sm font-medium text-neutral-700">Packaging</label>
-                    <input type="text" value={packaging} onChange={(e) => setPackaging(e.target.value)} className="w-full rounded-lg border border-neutral-300 px-4 py-2" placeholder="10kg Carton" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-neutral-700">MOQ & Unit</label>
-                  <div className="flex">
-                    <input type="number" value={moq} onChange={(e) => setMoq(e.target.value)} required min="1" className="w-full rounded-l-lg border border-neutral-300 px-4 py-2 border-r-0" />
-                    <select value={unit} onChange={(e) => setUnit(e.target.value)} className="rounded-r-lg border border-neutral-300 bg-neutral-50 px-2 py-2 text-sm">
-                      <option value="kg">kg</option>
-                      <option value="ton">ton</option>
-                      <option value="box">box</option>
-                    </select>
-                  </div>
-                </div>
-
-                <button type="submit" disabled={isSubmitting} className="w-full flex justify-center items-center gap-2 rounded-lg bg-forest-600 py-2.5 text-sm font-semibold text-white hover:bg-forest-700 disabled:opacity-70">
-                  {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  {isSubmitting ? "Saving..." : "Save Product"}
+          <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm sticky top-24">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-semibold text-neutral-800 flex items-center gap-2">
+                {editingId ? <Edit className="h-5 w-5 text-forest-600" /> : <Plus className="h-5 w-5 text-forest-600" />}
+                {editingId ? "Edit Product" : "Add Product"}
+              </h2>
+              {editingId && (
+                <button onClick={resetForm} className="text-sm text-red-500 hover:text-red-700 flex items-center gap-1">
+                  <X className="h-4 w-4" /> Cancel
                 </button>
-              </form>
-            )}
+              )}
+            </div>
+            
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-neutral-700">Category *</label>
+                <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required className="w-full rounded-lg border border-neutral-300 px-4 py-2">
+                  <option value="">Select a category...</option>
+                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-neutral-700">Product Name *</label>
+                <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="w-full rounded-lg border border-neutral-300 px-4 py-2" placeholder="e.g. Green Capsicum" />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-neutral-700">Description (Uses & Advantages)</label>
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} className="w-full rounded-lg border border-neutral-300 px-4 py-2" placeholder="Write short lines about product uses and advantages..." />
+              </div>
+
+              <div className="flex items-center gap-2 bg-neutral-50 p-3 rounded-lg border border-neutral-200">
+                <input type="checkbox" id="stock" checked={isAvailable} onChange={(e) => setIsAvailable(e.target.checked)} className="h-5 w-5 rounded border-neutral-300 text-forest-600 focus:ring-forest-500" />
+                <label htmlFor="stock" className="text-sm font-bold text-neutral-900 cursor-pointer">Product is In Stock</label>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-neutral-700">Product Image</label>
+                <label className="flex-1 cursor-pointer bg-neutral-50 border border-neutral-300 border-dashed rounded-lg p-4 text-center text-sm text-neutral-500 hover:bg-neutral-100">
+                  <ImageIcon className="h-6 w-6 mx-auto mb-2 text-neutral-400" />
+                  {imageFile ? imageFile.name : existingImageUrl ? "Change Current Image" : "Click to upload image"}
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />
+                </label>
+                {existingImageUrl && !imageFile && (
+                  <img src={existingImageUrl} alt="Current" className="mt-2 h-16 w-16 object-cover rounded" />
+                )}
+              </div>
+
+              <button type="submit" disabled={isSubmitting} className="w-full flex justify-center items-center gap-2 rounded-lg bg-forest-600 py-3 text-sm font-semibold text-white hover:bg-forest-700 disabled:opacity-70">
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {isSubmitting ? "Saving..." : editingId ? "Update Product" : "Save Product"}
+              </button>
+            </form>
           </div>
         </div>
 
+        {/* List */}
         <div className="lg:col-span-2">
           <div className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
             {loading ? (
@@ -186,6 +200,7 @@ export default function ProductsPage() {
                     <th className="px-6 py-4 font-medium">Product</th>
                     <th className="px-6 py-4 font-medium">Category</th>
                     <th className="px-6 py-4 font-medium">Status</th>
+                    <th className="px-6 py-4 font-medium text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-200">
@@ -197,16 +212,18 @@ export default function ProductsPage() {
                         ) : (
                           <div className="h-10 w-10 rounded bg-neutral-100 flex items-center justify-center"><ImageIcon className="h-4 w-4 text-neutral-400" /></div>
                         )}
-                        <div>
-                          <div className="font-medium text-neutral-900">{product.name}</div>
-                          <div className="text-xs text-neutral-500">Min: {product.min_order_quantity} {product.unit}</div>
-                        </div>
+                        <div className="font-medium text-neutral-900">{product.name}</div>
                       </td>
                       <td className="px-6 py-4">{product.categories?.name || "-"}</td>
                       <td className="px-6 py-4">
-                        <span className="inline-flex items-center rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">
-                          {product.is_available ? "Available" : "Out"}
+                        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${product.is_available ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
+                          {product.is_available ? "In Stock" : "Out of Stock"}
                         </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button onClick={() => handleEditClick(product)} className="text-forest-600 hover:text-forest-800 font-medium text-sm flex items-center justify-end gap-1 w-full">
+                          <Edit className="h-4 w-4" /> Edit
+                        </button>
                       </td>
                     </tr>
                   ))}
