@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Search, SlidersHorizontal, ChevronDown, ChevronUp } from "lucide-react";
 import ProductCard from "@/components/products/ProductCard";
 import { useSearchParams, useRouter } from "next/navigation";
 
-export default function ProductsPage() {
+// This is the inner component that uses useSearchParams
+function ProductsPageContent() {
   const supabase = createClient();
   const router = useRouter();
   const searchParams = useSearchParams();
   
-  // Get the category directly from the URL
   const currentCategory = searchParams.get("category") || "";
 
   const [categories, setCategories] = useState<any[]>([]);
@@ -21,7 +21,6 @@ export default function ProductsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
-  // Fetch Categories once
   useEffect(() => {
     const fetchCategories = async () => {
       const { data } = await supabase.from("categories").select("id, name, slug").order("name");
@@ -30,7 +29,6 @@ export default function ProductsPage() {
     fetchCategories();
   }, [supabase]);
 
-  // Fetch Products when category or search changes
   useEffect(() => {
     const fetchProducts = async () => {
       setLoading(true);
@@ -50,7 +48,7 @@ export default function ProductsPage() {
         query = query.ilike("name", `%${searchQuery}%`);
       }
 
-      const { data, error } = await query;
+      const { data } = await query;
       if (data) setProducts(data);
       setLoading(false);
     };
@@ -78,7 +76,6 @@ export default function ProductsPage() {
 
         <div className="flex flex-col lg:flex-row gap-8">
           
-          {/* SIDEBAR */}
           <aside className={`w-full lg:w-64 shrink-0 transition-all duration-300 ${isMobileFilterOpen ? 'block' : 'hidden lg:block'}`}>
             <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm sticky top-24">
               <div className="flex items-center gap-2 mb-4 font-semibold text-neutral-900 border-b border-neutral-100 pb-3">
@@ -105,7 +102,6 @@ export default function ProductsPage() {
             </div>
           </aside>
 
-          {/* MAIN CONTENT */}
           <div className="flex-1">
             <div className="mb-6 flex flex-col gap-3">
               
@@ -159,5 +155,18 @@ export default function ProductsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+// The default export wraps the content in a Suspense boundary
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex h-screen items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-forest-600"></div>
+      </div>
+    }>
+      <ProductsPageContent />
+    </Suspense>
   );
 }
