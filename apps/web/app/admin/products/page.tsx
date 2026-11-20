@@ -74,7 +74,6 @@ export default function ProductsPage() {
 
     let uploadedImageUrl = existingImageUrl;
 
-    // 1. Upload New Image if selected
     if (imageFile) {
       const fileExt = imageFile.name.split('.').pop();
       const fileName = `${Date.now()}.${fileExt}`;
@@ -91,7 +90,6 @@ export default function ProductsPage() {
 
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "");
 
-    // 2. Insert or Update Database
     const payload = {
       name, slug, description, category_id: categoryId, is_available: isAvailable,
       image_url: uploadedImageUrl,
@@ -142,10 +140,10 @@ export default function ProductsPage() {
               )}
             </div>
             
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label className="mb-1 block text-sm font-medium text-neutral-700">Category *</label>
-                <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required className="w-full rounded-lg border border-neutral-300 px-4 py-2">
+                <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required className="w-full rounded-lg border border-neutral-300 px-4 py-2.5">
                   <option value="">Select a category...</option>
                   {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -153,32 +151,32 @@ export default function ProductsPage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-neutral-700">Product Name *</label>
-                <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="w-full rounded-lg border border-neutral-300 px-4 py-2" placeholder="e.g. Green Capsicum" />
+                <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="w-full rounded-lg border border-neutral-300 px-4 py-2.5" placeholder="e.g. Green Capsicum" />
               </div>
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-neutral-700">Description (Uses & Advantages)</label>
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} className="w-full rounded-lg border border-neutral-300 px-4 py-2" placeholder="Write short lines about product uses and advantages..." />
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} className="w-full rounded-lg border border-neutral-300 px-4 py-2.5" placeholder="Write short lines about product uses and advantages..." />
               </div>
 
-              <div className="flex items-center gap-2 bg-neutral-50 p-3 rounded-lg border border-neutral-200">
-                <input type="checkbox" id="stock" checked={isAvailable} onChange={(e) => setIsAvailable(e.target.checked)} className="h-5 w-5 rounded border-neutral-300 text-forest-600 focus:ring-forest-500" />
-                <label htmlFor="stock" className="text-sm font-bold text-neutral-900 cursor-pointer">Product is In Stock</label>
+              <div className="flex items-center gap-2 bg-neutral-50 p-3.5 rounded-lg border border-neutral-200">
+                <input type="checkbox" id="stock" checked={isAvailable} onChange={(e) => setIsAvailable(e.target.checked)} className="h-5 w-5 rounded border-neutral-300 text-forest-600 focus:ring-forest-500 cursor-pointer" />
+                <label htmlFor="stock" className="text-sm font-bold text-neutral-900 cursor-pointer select-none">Product is In Stock</label>
               </div>
 
-              <div>
-                <label className="mb-1 block text-sm font-medium text-neutral-700">Product Image</label>
-                <label className="flex-1 cursor-pointer bg-neutral-50 border border-neutral-300 border-dashed rounded-lg p-4 text-center text-sm text-neutral-500 hover:bg-neutral-100">
+              <div className="pt-2">
+                <label className="mb-2 block text-sm font-medium text-neutral-700">Product Image</label>
+                <label className="flex-1 cursor-pointer bg-neutral-50 border border-neutral-300 border-dashed rounded-lg p-5 text-center text-sm text-neutral-500 hover:bg-neutral-100 transition">
                   <ImageIcon className="h-6 w-6 mx-auto mb-2 text-neutral-400" />
                   {imageFile ? imageFile.name : existingImageUrl ? "Change Current Image" : "Click to upload image"}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />
                 </label>
                 {existingImageUrl && !imageFile && (
-                  <img src={existingImageUrl} alt="Current" className="mt-2 h-16 w-16 object-cover rounded" />
+                  <img src={existingImageUrl} alt="Current" className="mt-3 h-16 w-16 object-cover rounded shadow-sm" />
                 )}
               </div>
 
-              <button type="submit" disabled={isSubmitting} className="w-full flex justify-center items-center gap-2 rounded-lg bg-forest-600 py-3 text-sm font-semibold text-white hover:bg-forest-700 disabled:opacity-70">
+              <button type="submit" disabled={isSubmitting} className="w-full flex justify-center items-center gap-2 rounded-lg bg-forest-600 py-3 text-sm font-semibold text-white hover:bg-forest-700 disabled:opacity-70 mt-2">
                 {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 {isSubmitting ? "Saving..." : editingId ? "Update Product" : "Save Product"}
               </button>

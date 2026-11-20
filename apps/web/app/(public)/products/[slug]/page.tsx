@@ -80,26 +80,6 @@ export default function ProductDetailPage() {
           <span className="text-neutral-900 font-medium truncate">{product.name}</span>
         </nav>
 
-        {/* Trust Badges */}
-        <div className="hidden md:flex justify-between items-center bg-neutral-50 rounded-2xl p-6 mb-10 border border-neutral-100">
-          <div className="flex flex-col items-center text-center">
-            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><ShieldCheck className="h-6 w-6 text-forest-600" /></div>
-            <p className="font-bold text-sm text-neutral-800">Quality Products</p>
-          </div>
-          <div className="flex flex-col items-center text-center">
-            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><Truck className="h-6 w-6 text-forest-600" /></div>
-            <p className="font-bold text-sm text-neutral-800">Bulk Supply</p>
-          </div>
-          <div className="flex flex-col items-center text-center">
-            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><Clock className="h-6 w-6 text-forest-600" /></div>
-            <p className="font-bold text-sm text-neutral-800">On Time</p>
-          </div>
-          <div className="flex flex-col items-center text-center">
-            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><BadgeCheck className="h-6 w-6 text-forest-600" /></div>
-            <p className="font-bold text-sm text-neutral-800">Best Rates</p>
-          </div>
-        </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12">
           
           {/* Image */}
@@ -119,7 +99,6 @@ export default function ProductDetailPage() {
             </Link>
             <h1 className="text-3xl sm:text-4xl font-bold text-neutral-900">{product.name}</h1>
             
-            {/* MOVED DESCRIPTION HERE */}
             <div className="mt-6 text-neutral-700 leading-relaxed text-base whitespace-pre-line border-l-4 border-forest-500 pl-4 bg-neutral-50 py-4 rounded-r-lg">
               {product.description || "Premium quality wholesale produce, sourced directly from trusted farms and suppliers."}
             </div>
@@ -149,6 +128,27 @@ export default function ProductDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* --- TRUST BADGES MOVED TO BOTTOM --- */}
+        <div className="hidden md:flex justify-between items-center bg-neutral-50 rounded-2xl p-6 mt-16 border border-neutral-100">
+          <div className="flex flex-col items-center text-center">
+            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><ShieldCheck className="h-6 w-6 text-forest-600" /></div>
+            <p className="font-bold text-sm text-neutral-800">Quality Products</p>
+          </div>
+          <div className="flex flex-col items-center text-center">
+            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><Truck className="h-6 w-6 text-forest-600" /></div>
+            <p className="font-bold text-sm text-neutral-800">Bulk Supply</p>
+          </div>
+          <div className="flex flex-col items-center text-center">
+            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><Clock className="h-6 w-6 text-forest-600" /></div>
+            <p className="font-bold text-sm text-neutral-800">On Time</p>
+          </div>
+          <div className="flex flex-col items-center text-center">
+            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><BadgeCheck className="h-6 w-6 text-forest-600" /></div>
+            <p className="font-bold text-sm text-neutral-800">Best Rates</p>
+          </div>
+        </div>
+
       </div>
     </div>
   );
