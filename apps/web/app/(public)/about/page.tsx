@@ -46,7 +46,7 @@ export default function AboutPage() {
                 <MapPin className="h-6 w-6 text-forest-600" />
                 <div>
                   <p className="text-sm font-bold text-forest-800">Headquartered in</p>
-                  <p className="text-forest-600">Sangamner, Maharashtra, India</p>
+                  <p className="text-forest-600">Pune, Maharashtra, India</p>
                 </div>
               </div>
             </div>

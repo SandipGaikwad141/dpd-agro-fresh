@@ -16,7 +16,7 @@ const faqs = [
   },
   {
     question: "Which areas do you currently supply to?",
-    answer: "We are headquartered in Sangamner, Maharashtra, and currently serve businesses across Maharashtra and Karnataka. We also facilitate large-scale import-export and supply to other established markets based on volume and logistics feasibility.",
+    answer: "We are headquartered in Pune, Maharashtra, and currently serve businesses across Maharashtra and Karnataka. We also facilitate large-scale import-export and supply to other established markets based on volume and logistics feasibility.",
   },
   {
     question: "How does delivery and logistics work?",
