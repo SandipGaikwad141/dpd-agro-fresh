@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Plus, Loader2, Image as ImageIcon, Edit, X, Trash2 } from "lucide-react";
+import { Plus, Loader2, Image as ImageIcon, Edit, X, Trash2, Search } from "lucide-react";
 
 type Category = { id: string; name: string; };
 type Product = {
@@ -16,6 +16,9 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Search State
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Form State
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -45,6 +48,12 @@ export default function ProductsPage() {
 
   useEffect(() => { fetchData(); }, []);
 
+  // Filter products based on search query
+  const filteredProducts = products.filter((product) =>
+    product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (product.categories?.name && product.categories.name.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
   const handleEditClick = (product: Product) => {
     setEditingId(product.id);
     setName(product.name);
@@ -53,7 +62,6 @@ export default function ProductsPage() {
     setIsAvailable(product.is_available);
     setExistingImageUrl(product.image_url);
     setImageFile(null);
-    // Scroll to the form at the bottom
     setTimeout(() => {
       document.getElementById("product-form")?.scrollIntoView({ behavior: "smooth" });
     }, 100);
@@ -132,25 +140,48 @@ export default function ProductsPage() {
   return (
     <div className="space-y-8">
       
-      {/* Header & Item Count */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header & Controls */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-forest-700">Products</h1>
           <p className="mt-2 text-neutral-600">Manage your wholesale catalogue.</p>
         </div>
-        <div className="bg-forest-50 text-forest-700 px-4 py-2 rounded-lg font-bold text-sm border border-forest-100">
-          Total Items: {products.length}
+        
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
+          {/* SEARCH BAR */}
+          <div className="relative flex-1 sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
+            <input
+              type="text"
+              placeholder="Search products to find duplicates..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-lg border border-neutral-300 py-2 pl-9 pr-4 text-sm focus:border-forest-500 focus:outline-none focus:ring-2 focus:ring-forest-500/20"
+            />
+            {searchQuery && (
+              <button onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600">
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+
+          {/* ITEM COUNT */}
+          <div className="bg-forest-50 text-forest-700 px-4 py-2 rounded-lg font-bold text-sm border border-forest-100 text-center shrink-0">
+            {searchQuery ? `Found: ${filteredProducts.length} / ${products.length}` : `Total Items: ${products.length}`}
+          </div>
         </div>
       </div>
 
       {error && <div className="rounded-lg bg-red-50 p-4 text-sm text-red-600 border border-red-100">{error}</div>}
 
-      {/* Product List (Full Width) */}
+      {/* Product List */}
       <div className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-neutral-500">Loading...</div>
-        ) : products.length === 0 ? (
-          <div className="p-8 text-center text-neutral-500">No products found.</div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="p-8 text-center text-neutral-500">
+            {searchQuery ? `No products found matching "${searchQuery}".` : "No products found. Add your first product below."}
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-neutral-600 min-w-[600px]">
@@ -163,7 +194,7 @@ export default function ProductsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200">
-                {products.map((product) => (
+                {filteredProducts.map((product) => (
                   <tr key={product.id} className="hover:bg-neutral-50">
                     <td className="px-6 py-4 flex items-center gap-3">
                       {product.image_url ? (
