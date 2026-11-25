@@ -7,7 +7,7 @@ import { Plus, Loader2, Image as ImageIcon, Edit, X, Trash2, Search } from "luci
 type Category = { id: string; name: string; };
 type Product = {
   id: string; name: string; slug: string; description: string | null; is_available: boolean; image_url: string | null;
-  category_id: string; categories: { name: string } | null;
+  category_id: string; min_order_quantity: number; unit: string; categories: { name: string } | null;
 };
 
 export default function ProductsPage() {
@@ -17,7 +17,6 @@ export default function ProductsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Search State
   const [searchQuery, setSearchQuery] = useState("");
 
   // Form State
@@ -25,6 +24,8 @@ export default function ProductsPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [moq, setMoq] = useState("10");
+  const [unit, setUnit] = useState("kg");
   const [isAvailable, setIsAvailable] = useState(true);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
@@ -38,7 +39,7 @@ export default function ProductsPage() {
 
     const { data: prodData, error: prodError } = await supabase
       .from("products")
-      .select(`id, name, slug, description, is_available, image_url, category_id, categories ( name )`)
+      .select(`id, name, slug, description, is_available, image_url, category_id, min_order_quantity, unit, categories ( name )`)
       .order("created_at", { ascending: false });
 
     if (prodError) setError(prodError.message);
@@ -48,7 +49,6 @@ export default function ProductsPage() {
 
   useEffect(() => { fetchData(); }, []);
 
-  // Filter products based on search query
   const filteredProducts = products.filter((product) =>
     product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (product.categories?.name && product.categories.name.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -59,6 +59,8 @@ export default function ProductsPage() {
     setName(product.name);
     setDescription(product.description || "");
     setCategoryId(product.category_id);
+    setMoq(product.min_order_quantity.toString());
+    setUnit(product.unit || "kg");
     setIsAvailable(product.is_available);
     setExistingImageUrl(product.image_url);
     setImageFile(null);
@@ -68,13 +70,10 @@ export default function ProductsPage() {
   };
 
   const handleDeleteClick = async (id: string) => {
-    if (window.confirm("Are you sure you want to delete this product? This action cannot be undone.")) {
+    if (window.confirm("Are you sure you want to delete this product?")) {
       const { error } = await supabase.from("products").delete().eq("id", id);
-      if (error) {
-        setError(error.message);
-      } else {
-        await fetchData();
-      }
+      if (error) setError(error.message);
+      else await fetchData();
     }
   };
 
@@ -83,6 +82,8 @@ export default function ProductsPage() {
     setName("");
     setDescription("");
     setCategoryId("");
+    setMoq("10");
+    setUnit("kg");
     setIsAvailable(true);
     setImageFile(null);
     setExistingImageUrl(null);
@@ -115,7 +116,8 @@ export default function ProductsPage() {
     const payload = {
       name, slug, description, category_id: categoryId, is_available: isAvailable,
       image_url: uploadedImageUrl,
-      min_order_quantity: 1, unit: "kg", origin: "India", packaging: "Bulk" 
+      min_order_quantity: Number(moq), unit: unit,
+      origin: "India", packaging: "Bulk" 
     };
 
     let dbError;
@@ -139,8 +141,6 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-8">
-      
-      {/* Header & Controls */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-forest-700">Products</h1>
@@ -148,7 +148,6 @@ export default function ProductsPage() {
         </div>
         
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
-          {/* SEARCH BAR */}
           <div className="relative flex-1 sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
             <input
@@ -165,7 +164,6 @@ export default function ProductsPage() {
             )}
           </div>
 
-          {/* ITEM COUNT */}
           <div className="bg-forest-50 text-forest-700 px-4 py-2 rounded-lg font-bold text-sm border border-forest-100 text-center shrink-0">
             {searchQuery ? `Found: ${filteredProducts.length} / ${products.length}` : `Total Items: ${products.length}`}
           </div>
@@ -174,7 +172,6 @@ export default function ProductsPage() {
 
       {error && <div className="rounded-lg bg-red-50 p-4 text-sm text-red-600 border border-red-100">{error}</div>}
 
-      {/* Product List */}
       <div className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-neutral-500">Loading...</div>
@@ -189,6 +186,7 @@ export default function ProductsPage() {
                 <tr>
                   <th className="px-6 py-4 font-medium">Product</th>
                   <th className="px-6 py-4 font-medium">Category</th>
+                  <th className="px-6 py-4 font-medium">MOQ</th>
                   <th className="px-6 py-4 font-medium">Status</th>
                   <th className="px-6 py-4 font-medium text-right">Actions</th>
                 </tr>
@@ -205,6 +203,7 @@ export default function ProductsPage() {
                       <div className="font-medium text-neutral-900">{product.name}</div>
                     </td>
                     <td className="px-6 py-4">{product.categories?.name || "-"}</td>
+                    <td className="px-6 py-4 font-bold">{product.min_order_quantity} {product.unit}</td>
                     <td className="px-6 py-4">
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${product.is_available ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
                         {product.is_available ? "In Stock" : "Out of Stock"}
@@ -228,7 +227,7 @@ export default function ProductsPage() {
         )}
       </div>
 
-      {/* Form Section (At the bottom) */}
+      {/* Form Section */}
       <div id="product-form" className="pt-8 border-t border-neutral-200">
         <div className="max-w-2xl mx-auto rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
           <div className="flex justify-between items-center mb-6">
@@ -255,6 +254,22 @@ export default function ProductsPage() {
             <div>
               <label className="mb-1 block text-sm font-medium text-neutral-700">Product Name *</label>
               <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 focus:border-forest-500 focus:outline-none" placeholder="e.g. Green Capsicum" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+               <div>
+                  <label className="mb-1 block text-sm font-medium text-neutral-700">Minimum Order Qty (MOQ)</label>
+                  <input type="number" min="1" value={moq} onChange={(e) => setMoq(e.target.value)} required className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 focus:border-forest-500 focus:outline-none" />
+               </div>
+               <div>
+                  <label className="mb-1 block text-sm font-medium text-neutral-700">Unit</label>
+                  <select value={unit} onChange={(e) => setUnit(e.target.value)} className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 focus:border-forest-500 focus:outline-none">
+                    <option value="kg">kg</option>
+                    <option value="box">box</option>
+                    <option value="bag">bag</option>
+                    <option value="crate">crate</option>
+                  </select>
+               </div>
             </div>
 
             <div>
@@ -286,7 +301,6 @@ export default function ProductsPage() {
           </form>
         </div>
       </div>
-
     </div>
   );
 }

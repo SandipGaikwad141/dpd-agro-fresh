@@ -7,7 +7,6 @@ import { Search, SlidersHorizontal, ChevronDown, ChevronUp } from "lucide-react"
 import ProductCard from "@/components/products/ProductCard";
 import { useSearchParams, useRouter } from "next/navigation";
 
-// This is the inner component that uses useSearchParams
 function ProductsPageContent() {
   const supabase = createClient();
   const router = useRouter();
@@ -23,7 +22,14 @@ function ProductsPageContent() {
 
   useEffect(() => {
     const fetchCategories = async () => {
-      const { data } = await supabase.from("categories").select("id, name, slug").order("name");
+      // Fetch categories and count the products in them
+      const { data } = await supabase
+        .from("categories")
+        .select(`
+          id, name, slug,
+          products(count)
+        `)
+        .order("name");
       if (data) setCategories(data);
     };
     fetchCategories();
@@ -89,15 +95,23 @@ function ProductsPageContent() {
                 >
                   All Products
                 </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => handleCategorySelect(cat.slug)}
-                    className={`w-full text-left block rounded-lg px-3 py-2 text-sm transition ${currentCategory === cat.slug ? 'bg-forest-50 text-forest-700 font-medium' : 'text-neutral-600 hover:bg-neutral-50'}`}
-                  >
-                    {cat.name}
-                  </button>
-                ))}
+                {categories.map((cat) => {
+                  // Access the count from the joined table
+                  const count = cat.products?.[0]?.count || 0;
+                  
+                  return (
+                    <button
+                      key={cat.id}
+                      onClick={() => handleCategorySelect(cat.slug)}
+                      className={`w-full text-left flex justify-between items-center rounded-lg px-3 py-2 text-sm transition ${currentCategory === cat.slug ? 'bg-forest-50 text-forest-700 font-medium' : 'text-neutral-600 hover:bg-neutral-50'}`}
+                    >
+                      <span>{cat.name}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${currentCategory === cat.slug ? 'bg-forest-200 text-forest-800' : 'bg-neutral-100 text-neutral-500'}`}>
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </aside>
@@ -158,7 +172,6 @@ function ProductsPageContent() {
   );
 }
 
-// The default export wraps the content in a Suspense boundary
 export default function ProductsPage() {
   return (
     <Suspense fallback={
