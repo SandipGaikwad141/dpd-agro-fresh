@@ -3,10 +3,26 @@ import Image from "next/image";
 import { Globe, Camera, MessageCircle, Briefcase, Smartphone, Play } from "lucide-react";
 
 export default function Footer() {
+  // Combined and deduplicated list of cities
   const cities = [
-    "Mumbai", "Pune", "Nagpur", "Nashik", "Thane", "Sangamner", "Ahmednagar", "Solapur", "Kolhapur", "Aurangabad",
-    "Bengaluru", "Mysuru", "Hubballi", "Belagavi", "Mangaluru", "Davangere", "Shivamogga",
-    "Hyderabad", "Surat", "Ahmedabad", "Indore", "Bhopal", "Jaipur", "Delhi NCR"
+    // Pune & Surrounding Areas
+    "Pune", "Baner, Pune", "Pimpri-Chinchwad", "Alandi", "Kasarwadi, Pune", 
+    "Kharadi, Pune", "Moshi, Pune", "Market Yard, Pune", "Manchar",
+    
+    // Mumbai & Surrounding Areas
+    "Mumbai", "Dadar, Mumbai", "Mumbai Central", "Alibag", "Thane", "Kalyan", "Vashi, Navi Mumbai",
+    
+    // Maharashtra (Other)
+    "Nagpur", "Nashik", "Sangamner", "Ahmednagar", "Solapur", "Kolhapur", 
+    "Aurangabad", "Sangli", "Satara",
+    
+    // Karnataka & Beyond
+    "Belagavi", "Gulbarga", "Bengaluru", "Mysuru", "Hubballi", "Mangaluru", 
+    "Davangere", "Shivamogga",
+    
+    // Other States & International
+    "Hyderabad", "Surat", "Ahmedabad", "Indore", "Bhopal", "Jaipur", 
+    "Delhi NCR", "Kanniyakumari", "Kathmandu, Nepal"
   ];
 
   return (
@@ -16,19 +32,18 @@ export default function Footer() {
           
           {/* Brand Column */}
           <div>
-            <Link href="/" className="flex items-center gap-4 mb-6">
-              {/* Increased size of the white badge and logo */}
-              <div className="bg-white rounded-full p-2 h-24 w-24 flex items-center justify-center shadow-lg shrink-0">
+            <Link href="/" className="flex items-center gap-2 mb-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-forest-600 text-white">
                 <Image 
                   src="/logo.png" 
                   alt="DPD Agro Fresh Logo" 
-                  width={100} 
-                  height={100} 
-                  className="object-contain w-full h-full" 
+                  width={40} 
+                  height={40} 
+                  className="object-contain" 
                 />
               </div>
-              <span className="text-3xl font-bold text-white tracking-tight leading-tight">
-                DPD<br/>Agro Fresh
+              <span className="text-xl font-bold text-white tracking-tight">
+                DPD Agro Fresh
               </span>
             </Link>
             <p className="text-sm text-neutral-400 leading-relaxed mb-6">
@@ -92,12 +107,13 @@ export default function Footer() {
         </div>
       </div>
 
+      {/* Bottom Section: Cities We Serve */}
       <div className="border-t border-forest-800 bg-forest-950">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <h3 className="text-xs font-bold text-neutral-500 tracking-wider uppercase text-center mb-6">
             Cities We Serve
           </h3>
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-neutral-400">
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-3 text-sm text-neutral-400">
             {cities.map((city, index) => (
               <span key={index} className="hover:text-white transition cursor-default">
                 {city}
@@ -108,6 +124,7 @@ export default function Footer() {
         </div>
       </div>
 
+      {/* Copyright */}
       <div className="border-t border-forest-800 bg-forest-950 py-6 text-center text-xs text-neutral-500">
         <p>&copy; {new Date().getFullYear()} DPD Agro Fresh. All rights reserved.</p>
       </div>
