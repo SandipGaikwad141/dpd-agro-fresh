@@ -53,6 +53,12 @@ export default function Navbar() {
           
           <div className="flex items-center gap-1 text-neutral-500">
             <Globe className="h-4 w-4" />
+            <select 
+  suppressHydrationWarning
+  value={language} 
+  onChange={(e) => setLanguage(e.target.value as Language)} 
+  className="bg-transparent text-sm font-medium focus:outline-none cursor-pointer"
+></select>
             <select value={language} onChange={(e) => setLanguage(e.target.value as Language)} className="bg-transparent text-sm font-medium focus:outline-none cursor-pointer">
               <option value="en">English</option>
               <option value="hi">हिंदी</option>
@@ -98,6 +104,12 @@ export default function Navbar() {
             
             <div className="flex items-center gap-2 px-3 py-3 border-t border-neutral-100 mt-2">
               <Globe className="h-5 w-5 text-neutral-400" />
+              <select 
+  suppressHydrationWarning
+  value={language} 
+  onChange={(e) => setLanguage(e.target.value as Language)} 
+  className="bg-transparent text-base font-medium focus:outline-none"
+></select>
               <select value={language} onChange={(e) => setLanguage(e.target.value as Language)} className="bg-transparent text-base font-medium focus:outline-none">
                 <option value="en">English</option>
                 <option value="hi">हिंदी</option>

@@ -6,7 +6,6 @@ export const metadata: Metadata = {
   description: "Wholesale agricultural produce enquiries and quotations.",
 };
 
-// This line fixes the mobile responsiveness
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -20,7 +19,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      {/* Added suppressHydrationWarning here */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
