@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   LayoutDashboard, 
   Package, 
@@ -15,7 +15,9 @@ import {
   Users,
   Megaphone,
   Menu,
-  X
+  X,
+  Loader2,
+  Mail
 } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -23,25 +25,77 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const supabase = createClient();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [isChecking, setIsChecking] = useState(true);
+
+  useEffect(() => {
+    const checkAdminRole = async () => {
+      // If on login page, don't check role
+      if (pathname === "/admin/login") {
+        setIsChecking(false);
+        return;
+      }
+
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.push("/admin/login");
+        return;
+      }
+
+      // Check the user's role in the database
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+
+      if (profile?.role === "admin") {
+        setIsAuthorized(true);
+      } else {
+        // If they are a customer, kick them out to the normal homepage
+        router.push("/"); 
+      }
+      setIsChecking(false);
+    };
+
+    checkAdminRole();
+  }, [pathname, router, supabase]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     router.push("/admin/login");
   };
 
+  // Show a loading spinner while checking permissions
+  if (isChecking) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-neutral-50">
+        <Loader2 className="h-8 w-8 animate-spin text-forest-600" />
+      </div>
+    );
+  }
+
+  // If on login page, show the login form
   if (pathname === "/admin/login") {
     return <>{children}</>;
+  }
+
+  // If they are not authorized (and not on login), return null (they are being redirected)
+  if (!isAuthorized) {
+    return null;
   }
 
   const navItems = [
     { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { name: "Offers & Banners", href: "/admin/offers", icon: Megaphone },
     { name: "Categories", href: "/admin/categories", icon: Tags },
-    { name: "Products", href: "/admin/products", icon: Package },
+    { name: "Products & Pricing", href: "/admin/products", icon: Package },
     { name: "Enquiries", href: "/admin/enquiries", icon: FileText },
     { name: "Customers", href: "/admin/customers", icon: Users },
     { name: "Orders", href: "/admin/orders", icon: ShoppingCart },
     { name: "Settings", href: "/admin/settings", icon: Settings },
+    { name: "Messages", href: "/admin/messages", icon: Mail },
   ];
 
   return (
@@ -55,13 +109,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </button>
       </div>
 
-      {/* Sidebar (Desktop & Mobile Drawer) */}
+      {/* Sidebar */}
       <aside className={`
         ${isMobileMenuOpen ? "flex" : "hidden"} 
         lg:flex flex-col w-full lg:w-64 border-r border-neutral-200 bg-white shrink-0 h-full overflow-y-auto absolute lg:relative z-50 top-16 lg:top-0
       `}>
         <div className="hidden lg:flex h-16 items-center border-b border-neutral-200 px-6 shrink-0">
-          <h1 className="text-xl font-bold text-forest-700">DPD Agro Fresh</h1>
+          <h1 className="text-xl font-bold text-forest-700">DPD Admin</h1>
         </div>
         
         <nav className="flex-1 space-y-1 p-4">

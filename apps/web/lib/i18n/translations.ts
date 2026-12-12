@@ -16,6 +16,17 @@ export const translations = {
     moqText: "Minimum order quantities apply. Request a quote for bulk pricing.",
     viewAll: "View All",
     requestQuote: "Request Quote",
+    
+    // New Keys for Products Page
+    catalogueTitle: "Wholesale Catalogue",
+    catalogueSubtitle: "Browse our full range of fresh produce and pulses.",
+    searchResultsFor: "Search results for",
+    allProducts: "All Products",
+    moq: "MOQ",
+    origin: "Origin",
+    noProducts: "No products found",
+    clearFilters: "Clear all filters",
+    chooseCategory: "Browse Categories",
   },
   hi: {
     home: "होम",
@@ -34,6 +45,16 @@ export const translations = {
     moqText: "न्यूनतम ऑर्डर मात्रा लागू होती है। थोक मूल्य निर्धारण के लिए कोटेशन का अनुरोध करें।",
     viewAll: "सभी देखें",
     requestQuote: "कोटेशन का अनुरोध करें",
+    
+    catalogueTitle: "थोक सूची",
+    catalogueSubtitle: "ताज़ी उपज और दालों की हमारी पूरी श्रृंखला ब्राउज़ करें।",
+    searchResultsFor: "के लिए खोज परिणाम",
+    allProducts: "सभी उत्पाद",
+    moq: "न्यूनतम ऑर्डर",
+    origin: "मूल",
+    noProducts: "कोई उत्पाद नहीं मिला",
+    clearFilters: "सभी फ़िल्टर साफ़ करें",
+    chooseCategory: "श्रेणियाँ ब्राउज़ करें",
   },
   mr: {
     home: "मुख्यपृष्ठ",
@@ -52,7 +73,37 @@ export const translations = {
     moqText: "किमान ऑर्डर प्रमाण लागू आहे. घाऊक दरांसाठी कोटेशनची विनंती करा.",
     viewAll: "सर्व पहा",
     requestQuote: "दर मागवा",
+    
+    catalogueTitle: "घाऊक सूची",
+    catalogueSubtitle: "ताजी उत्पादने आणि डाळींची आमची संपूर्ण श्रेणी ब्राउझ करा.",
+    searchResultsFor: "साठी शोध परिणाम",
+    allProducts: "सर्व उत्पादने",
+    moq: "किमान ऑर्डर",
+    origin: "मूळ",
+    noProducts: "कोणतीही उत्पादने आढळली नाहीत",
+    clearFilters: "सर्व फिल्टर साफ करा",
+    chooseCategory: "श्रेणी ब्राउझ करा",
+  },
+  ta: { // Tamil
+    home: "முகப்பு", products: "தயாரிப்புகள்", about: "எங்களை பற்றி", importExport: "இறக்குமதி & ஏற்றுமதி", markets: "சந்தைகள்", contact: "தொடர்பு", admin: "நிர்வாகம்", bulkQuote: "மொத்த மேற்கோள் கோரிக்கை",
+    heroTitle: "புதிய விளைபொருட்கள், பெரிய அளவில் வழங்கப்படும்.", heroSubtitle: "உங்கள் வணிகத்திற்கான உயர்தர காய்கறிகள், காட்டு பழங்கள் மற்றும் பருப்புகள்.", browseCatalogue: "முழு பட்டியலை பார்க்கவும்", ourCategories: "வகைகள்", bestSelling: "அதிகம் விற்பனையாகும் மொத்த பொருட்கள்", moqText: "குறைந்தபட்ச ஆர்டர் அளவு பொருந்தும்.", viewAll: "அனைத்தையும் பார்க்க", requestQuote: "மேற்கோள் கோரிக்கை",
+    catalogueTitle: "மொத்த பட்டியல்", catalogueSubtitle: "எங்கள் முழு விளைபொருட்களை உலாவுக.", searchResultsFor: "தேடல் முடிவுகள்", allProducts: "அனைத்து தயாரிப்புகள்", moq: "குறைந்தபட்ச ஆர்டர்", origin: "தோற்றம்", noProducts: "தயாரிப்புகள் எதுவும் இல்லை", clearFilters: "அனைத்தையும் அழிக்கவும்", chooseCategory: "வகைகளை உலாவுக"
+  },
+  te: { // Telugu
+    home: "హోమ్", products: "ఉత్పత్తులు", about: "మా గురించి", importExport: "దిగుమతి & ఎగుమతి", markets: "మార్కెట్లు", contact: "సంప్రదించండి", admin: "అడ్మిన్", bulkQuote: "బల్క్ కోట్ అభ్యర్థన",
+    heroTitle: "తాజా ఉత్పత్తులు, పెద్ద ఎత్తున డెలివరీ.", heroSubtitle: "మీ వ్యాపారం కోసం ప్రీమియం కూరగాయలు, విదేశీ పండ్లు మరియు పప్పులు.", browseCatalogue: "పూర్తి కేటలాగ్ చూడండి", ourCategories: "వర్గాలు", bestSelling: "అత్యధికంగా అమ్ముడయ్యే టోకు వస్తువులు", moqText: "కనీస ఆర్డర్ పరిమాణం వర్తిస్తుంది.", viewAll: "అన్నీ చూడండి", requestQuote: "కోట్ అభ్యర్థించండి",
+    catalogueTitle: "టోకు కేటలాగ్", catalogueSubtitle: "మా పూర్తి శ్రేణిని బ్రౌజ్ చేయండి.", searchResultsFor: "శోధన ఫలితాలు", allProducts: "అన్ని ఉత్పత్తులు", moq: "కనీస ఆర్డర్", origin: "మూలం", noProducts: "ఉత్పత్తులు కనుగొనబడలేదు", clearFilters: "ఫిల్టర్లను క్లియర్ చేయండి", chooseCategory: "వర్గాలను బ్రౌజ్ చేయండి"
+  },
+  gu: { // Gujarati
+    home: "હોમ", products: "ઉત્પાદનો", about: "અમારા વિશે", importExport: "આયાત & નિકાસ", markets: "બજારો", contact: "સંપર્ક કરો", admin: "એડમિન", bulkQuote: "બલ્ક ક્વોટ વિનંતી",
+    heroTitle: "તાજી ઉપજ, મોટા પાયે વિતરિત.", heroSubtitle: "તમારા વ્યવસાય માટે પ્રીમિયમ શાકભાજી, વિદેશી ફળો અને કઠોળ.", browseCatalogue: "સંપૂર્ણ કેટલોગ જુઓ", ourCategories: "શ્રેણીઓ", bestSelling: "સૌથી વધુ વેચાતી જથ્થાબંધ વસ્તુઓ", moqText: "લઘુત્તમ ઓર્ડર જથ્થો લાગુ પડે છે.", viewAll: "બધું જુઓ", requestQuote: "ક્વોટની વિનંતી કરો",
+    catalogueTitle: "જથ્થાબંધ કેટલોગ", catalogueSubtitle: "અમારી સંપૂર્ણ શ્રેણી બ્રાઉઝ કરો.", searchResultsFor: "શોધ પરિણામો", allProducts: "બધા ઉત્પાદનો", moq: "લઘુત્તમ ઓર્ડર", origin: "મૂળ", noProducts: "કોઈ ઉત્પાદનો મળ્યા નથી", clearFilters: "બધા ફિલ્ટર્સ સાફ કરો", chooseCategory: "શ્રેણીઓ બ્રાઉઝ કરો"
+  },
+  kn: { // Kannada
+    home: "ಮುಖಪುಟ", products: "ಉತ್ಪನ್ನಗಳು", about: "ನಮ್ಮ ಬಗ್ಗೆ", importExport: "ಆಮದು ಮತ್ತು ರಫ್ತು", markets: "ಮಾರುಕಟ್ಟೆಗಳು", contact: "ಸಂಪರ್ಕಿಸಿ", admin: "ನಿರ್ವಾಹಕ", bulkQuote: "ಸಗಟು ಕೋಟ್ ವಿನಂತಿ",
+    heroTitle: "ತಾಜಾ ಉತ್ಪನ್ನಗಳು, ದೊಡ್ಡ ಪ್ರಮಾಣದಲ್ಲಿ ವಿತರಣೆ.", heroSubtitle: "ನಿಮ್ಮ ವ್ಯಾಪಾರಕ್ಕಾಗಿ ಪ್ರೀಮಿಯಂ ತರಕಾರಿಗಳು, ವಿದೇಶಿ ಹಣ್ಣುಗಳು ಮತ್ತು ಬೇಳೆಕಾಳುಗಳು.", browseCatalogue: "ಪೂರ್ಣ ಕ್ಯಾಟಲಾಗ್ ವೀಕ್ಷಿಸಿ", ourCategories: "ವರ್ಗಗಳು", bestSelling: "ಹೆಚ್ಚು ಮಾರಾಟವಾಗುವ ಸಗಟು ವಸ್ತುಗಳು", moqText: "ಕನಿಷ್ಠ ಆದೇಶ ಪ್ರಮಾಣ ಅನ್ವಯಿಸುತ್ತದೆ.", viewAll: "ಎಲ್ಲವನ್ನೂ ವೀಕ್ಷಿಸಿ", requestQuote: "ಕೋಟ್ ವಿನಂತಿಸಿ",
+    catalogueTitle: "ಸಗಟು ಕ್ಯಾಟಲಾಗ್", catalogueSubtitle: "ನಮ್ಮ ಸಂಪೂರ್ಣ ಶ್ರೇಣಿಯನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ.", searchResultsFor: "ಹುಡುಕಾಟ ಫಲಿತಾಂಶಗಳು", allProducts: "ಎಲ್ಲಾ ಉತ್ಪನ್ನಗಳು", moq: "ಕನಿಷ್ಠ ಆದೇಶ", origin: "ಮೂಲ", noProducts: "ಯಾವುದೇ ಉತ್ಪನ್ನಗಳು ಕಂಡುಬಂದಿಲ್ಲ", clearFilters: "ಎಲ್ಲಾ ಫಿಲ್ಟರ್ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ", chooseCategory: "ವರ್ಗಗಳನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ"
   }
 };
 
-export type Language = "en" | "hi" | "mr";
+export type Language = "en" | "hi" | "mr" | "ta" | "te" | "gu" | "kn";

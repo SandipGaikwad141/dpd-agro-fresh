@@ -1,122 +1,148 @@
-import { View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Image } from "react-native";
+import { View, Text, ScrollView, TextInput, TouchableOpacity, Image, Dimensions } from "react-native";
 import { useState, useEffect } from "react";
-import { Search, MapPin } from "lucide-react-native";
+import { Search, Mic, ScanLine } from "lucide-react-native";
 import { supabase } from "../../lib/supabase";
 import { useRouter } from "expo-router";
+import Header from "../../components/Header";
+
+const { width } = Dimensions.get("window");
+
+const getCategoryImage = (slug: string) => {
+  const images: Record<string, string> = {
+    'fresh-indian-vegetables': 'https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&q=80&w=200',
+    'exotic-vegetables': 'https://images.unsplash.com/photo-1459411621453-7b03977f4bfc?auto=format&fit=crop&q=80&w=200',
+    'domestic-fruits': 'https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&q=80&w=200',
+    'exotic-imported-fruits': 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&q=80&w=200',
+    'pulses-kad-dhanya': 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&q=80&w=200',
+    'leafy-vegetables': 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&q=80&w=200',
+  };
+  return images[slug] || 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=200';
+};
 
 export default function CatalogueScreen() {
-  const [products, setProducts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [allProducts, setAllProducts] = useState<any[]>([]);
+  const [displayedProducts, setDisplayedProducts] = useState<any[]>([]);
+  const [banners, setBanners] = useState<any[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("products")
-          .select(`
-            id, name, packaging, min_order_quantity, unit, origin, image_url,
-            categories ( name )
-          `)
-          .eq("is_available", true)
-          .limit(10);
+    const fetchData = async () => {
+      const { data: catData } = await supabase.from("categories").select("id, name, slug").limit(10);
+      if (catData) setCategories(catData);
 
-        if (error) {
-          setErrorMsg(error.message);
-        } else if (data) {
-          setProducts(data);
-        }
-      } catch (err: any) {
-        setErrorMsg(err.message || "An unknown error occurred");
-      } finally {
-        setLoading(false);
+      const { data: prodData } = await supabase
+        .from("products")
+        .select(`id, name, image_url, categories ( name, slug )`)
+        .eq("is_available", true)
+        .limit(30);
+      
+      if (prodData) {
+        setAllProducts(prodData);
+        setDisplayedProducts(prodData);
       }
+
+      const { data: bannerData } = await supabase.from("offers").select("*").eq("is_active", true).limit(3);
+      if (bannerData) setBanners(bannerData);
     };
 
-    fetchProducts();
+    fetchData();
   }, []);
+
+  const filterCategory = (slug: string | null) => {
+    setSelectedCategory(slug);
+    if (!slug) {
+      setDisplayedProducts(allProducts);
+    } else {
+      setDisplayedProducts(allProducts.filter(p => (p.categories as any)?.slug === slug));
+    }
+  };
 
   return (
     <View className="flex-1 bg-neutral-50">
-      {/* Header */}
-      <View className="bg-forest-600 px-4 pt-12 pb-6 rounded-b-3xl shadow-sm">
-        <Text className="text-white text-2xl font-bold mb-4">DPD Agro Fresh</Text>
+      <Header />
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
         
-        {/* Search Bar */}
-        <View className="flex-row items-center bg-white rounded-xl px-3 py-2 shadow-sm">
-          <Search size={20} color="#A8A29E" />
-          <TextInput
-            placeholder="Search for wholesale produce..."
-            className="flex-1 ml-2 text-neutral-800"
-            placeholderTextColor="#A8A29E"
-          />
+        <View className="bg-white px-4 pb-4 pt-2">
+          <View className="flex-row items-center bg-neutral-100 rounded-xl px-4 py-3 border border-neutral-200">
+            <Search size={20} color="#57534E" />
+            <TextInput placeholder="Search for vegetables, fruits, pulses..." className="flex-1 ml-2 text-neutral-800" placeholderTextColor="#A8A29E" />
+            <Mic size={20} color="#57534E" className="mr-3" />
+            <ScanLine size={20} color="#57534E" />
+          </View>
         </View>
-      </View>
 
-      <ScrollView className="flex-1 px-4 pt-6" showsVerticalScrollIndicator={false}>
-        <Text className="text-lg font-bold text-neutral-900 mb-4">Our Products</Text>
-
-        {loading ? (
-          <ActivityIndicator size="large" color="#2F6B3A" className="mt-10" />
-        ) : errorMsg ? (
-          <View className="bg-red-50 p-4 rounded-xl border border-red-200 mt-4">
-            <Text className="text-red-700 font-bold text-lg mb-1">Database Error</Text>
-            <Text className="text-red-600 text-sm">{errorMsg}</Text>
+        <View className="bg-white py-5 border-y border-neutral-100 mt-2">
+          <View className="flex-row justify-between items-center px-4 mb-4">
+            <Text className="text-lg font-extrabold text-neutral-900">Shop by Category</Text>
+            {selectedCategory && (
+              <TouchableOpacity onPress={() => filterCategory(null)}>
+                <Text className="text-forest-600 font-bold text-sm">Clear</Text>
+              </TouchableOpacity>
+            )}
           </View>
-        ) : products.length === 0 ? (
-          <View className="bg-amber-50 p-4 rounded-xl border border-amber-200 mt-4">
-            <Text className="text-amber-700 font-bold text-lg mb-1">No products found</Text>
-            <Text className="text-amber-600 text-sm">Make sure you have added products in the Web Admin Dashboard.</Text>
-          </View>
-        ) : (
-          <View className="space-y-4 pb-10">
-            {products.map((product) => (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }}>
+            {categories.map((cat) => (
               <TouchableOpacity 
-                key={product.id} 
-                onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id } })}
-                className="bg-white p-4 rounded-xl border border-neutral-200 flex-row shadow-sm"
+                key={cat.id} 
+                onPress={() => filterCategory(cat.slug)}
+                className="items-center mr-6 w-20"
               >
-                {/* REAL IMAGE OR FALLBACK */}
-                {product.image_url ? (
-                  <Image 
-                    source={{ uri: product.image_url }} 
-                    className="w-20 h-20 rounded-lg mr-4 bg-neutral-100" 
-                  />
-                ) : (
-                  <View className="w-20 h-20 bg-neutral-100 rounded-lg items-center justify-center mr-4">
-                     <Text className="text-xs text-neutral-400">No Img</Text>
-                  </View>
-                )}
-
-                {/* Details */}
-                <View className="flex-1 justify-center">
-                  <Text className="font-bold text-neutral-900 text-base">{product.name}</Text>
-                  
-                  <View className="flex-row items-center mt-1">
-                    <MapPin size={12} color="#A8A29E" />
-                    <Text className="text-xs text-neutral-500 ml-1">{product.origin || "India"}</Text>
-                  </View>
-
-                  <View className="flex-row items-center mt-2">
-                    <View className="bg-neutral-100 px-2 py-1 rounded">
-                      <Text className="text-[10px] text-neutral-600 font-medium">
-                        MOQ: {product.min_order_quantity} {product.unit}
-                      </Text>
-                    </View>
-                  </View>
+                <View className={`w-16 h-16 rounded-full items-center justify-center mb-2 overflow-hidden border-2 ${selectedCategory === cat.slug ? 'border-forest-600' : 'border-neutral-200'} shadow-sm`}>
+                  <Image source={{ uri: getCategoryImage(cat.slug) }} className="w-full h-full" resizeMode="cover" />
                 </View>
+                <Text className={`text-[11px] font-bold text-center leading-tight ${selectedCategory === cat.slug ? 'text-forest-700' : 'text-neutral-700'}`} numberOfLines={2}>
+                  {cat.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
 
-                {/* Request Button */}
-                <View className="justify-center">
-                  <View className="bg-forest-50 px-3 py-2 rounded-lg">
-                    <Text className="text-forest-700 font-bold text-xs">View</Text>
-                  </View>
+        {banners.length > 0 && (
+          <View className="my-3">
+            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+              {banners.map((banner) => (
+                <View key={banner.id} style={{ width: width - 32 }} className="mx-4 rounded-2xl overflow-hidden h-44 shadow-sm border border-neutral-100">
+                  <Image source={{ uri: banner.image_url }} className="w-full h-full" resizeMode="cover" />
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        <View className="bg-white p-4 mt-2">
+          <Text className="text-xl font-extrabold text-neutral-900 mb-4">
+            {selectedCategory ? 'Filtered Products' : 'All Products'}
+          </Text>
+          <View className="flex-row flex-wrap justify-between">
+            {displayedProducts.map((product) => (
+              <TouchableOpacity 
+                key={product.id}
+                onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id } })}
+                className="w-[48%] mb-6"
+              >
+                <View className="bg-neutral-50 h-44 rounded-xl overflow-hidden mb-2 border border-neutral-100 p-2">
+                  {product.image_url ? (
+                    <Image source={{ uri: product.image_url }} className="w-full h-full" resizeMode="contain" />
+                  ) : (
+                    <View className="flex-1 items-center justify-center"><Text className="text-[10px] text-neutral-400">No Image</Text></View>
+                  )}
+                </View>
+                <Text className="font-bold text-neutral-900 text-sm line-clamp-2 h-10 leading-tight">{product.name}</Text>
+                <View className="bg-forest-50 border border-forest-500 rounded-lg mt-2 py-2 items-center">
+                  <Text className="text-forest-700 font-extrabold text-xs">Request Quote</Text>
                 </View>
               </TouchableOpacity>
             ))}
+            {displayedProducts.length === 0 && (
+              <Text className="text-neutral-500 w-full text-center mt-4">No products found in this category.</Text>
+            )}
           </View>
-        )}
+        </View>
+
       </ScrollView>
     </View>
   );

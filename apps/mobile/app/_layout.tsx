@@ -1,62 +1,56 @@
 import "../global.css";
 import { useEffect, useState } from "react";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Stack, useRouter, usePathname } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { BasketProvider } from "../lib/BasketContext";
-import { supabase } from "../lib/supabase";
-import { Session } from "@supabase/supabase-js";
+import { LocationProvider } from "../lib/LocationContext";
+import { AuthProvider, useAuth } from "../context/AuthContext";
 import { View, ActivityIndicator } from "react-native";
 
-export default function RootLayout() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [initialized, setInitialized] = useState(false);
+function RootLayoutNav() {
+  const { session, loading } = useAuth();
   const router = useRouter();
-  const segments = useSegments();
+  const pathname = usePathname();
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setInitialized(true);
-    });
-
-    // Listen for auth changes
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!initialized) return;
-
-    const inAuthGroup = segments[0] === "(auth)";
-
-    if (session && inAuthGroup) {
-      // If user is logged in, redirect away from auth screens to the main app
-      router.replace("/(tabs)");
-    } else if (!session && !inAuthGroup) {
-      // If user is NOT logged in, redirect to login
+    if (loading) return;
+    const inAuthScreen = pathname === "/login" || pathname === "/register";
+    if (!session && !inAuthScreen) {
       router.replace("/login");
+    } else if (session && inAuthScreen) {
+      router.replace("/(tabs)");
     }
-  }, [session, initialized, segments]);
+  }, [session, loading, pathname, router]);
 
-  if (!initialized) {
+  if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-warm-white">
+      <View className="flex-1 items-center justify-center bg-white">
         <ActivityIndicator size="large" color="#2F6B3A" />
       </View>
     );
   }
 
   return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="login" options={{ presentation: "modal" }} />
+      <Stack.Screen name="register" options={{ presentation: "modal" }} />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="product/[id]" />
+      <Stack.Screen name="location/index" />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
     <SafeAreaProvider>
-      <BasketProvider>
-        <Stack screenOptions={{ headerShown: false }} />
-      </BasketProvider>
+      <AuthProvider>
+        <LocationProvider>
+          <BasketProvider>
+            <RootLayoutNav />
+          </BasketProvider>
+        </LocationProvider>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

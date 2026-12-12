@@ -3,152 +3,160 @@
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronRight, MessageCircle, Loader2, LocateFixed, ShieldCheck, Truck, Clock, BadgeCheck } from "lucide-react";
-
-function getFallbackImage(name: string) {
-  const n = name.toLowerCase();
-  if (n.includes("capsicum") || n.includes("pepper")) return "https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&q=80&w=800";
-  if (n.includes("broccoli")) return "https://images.unsplash.com/photo-1459411621453-7b03977f4bfc?auto=format&fit=crop&q=80&w=800";
-  return "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&q=80&w=800";
-}
+import { ChevronRight, MapPin, Package, ShieldCheck, Scale, Loader2, AlertCircle } from "lucide-react";
+import { useLocation } from "@/lib/LocationContext";
 
 export default function ProductDetailPage() {
   const params = useParams();
   const slug = params.slug as string;
+  const router = useRouter();
   const supabase = createClient();
+  const { currentZone } = useLocation();
 
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  
   const [quantity, setQuantity] = useState("");
-  const [location, setLocation] = useState("");
-  const [isLocating, setIsLocating] = useState(false);
+  const [addressDetails, setAddressDetails] = useState("");
 
-  useEffect(() => {
-    const fetchProduct = async () => {
-      const { data, error } = await supabase
+    useEffect(() => {
+    const fetchData = async () => {
+      // 1. Fetch Product Base Details
+      const { data: prodData } = await supabase
         .from("products")
-        .select(`id, name, slug, description, is_available, image_url, categories ( name, slug )`)
+        .select(`id, name, slug, description, grade, origin, packaging, min_order_quantity, unit, price, image_url, categories ( name )`)
         .eq("slug", slug)
         .single();
 
-      if (!error && data) {
-        setProduct(data);
+      if (prodData) {
+        // 2. Fetch Location-Specific Price
+        if (currentZone) {
+          const { data: locPrice } = await supabase
+            .from("product_location_prices")
+            .select("price")
+            .eq("product_id", prodData.id)
+            .eq("zone_id", currentZone.id)
+            .single();
+
+          // If a custom price exists for this zone, override the base price
+          if (locPrice) {
+            prodData.price = locPrice.price;
+          }
+        }
+
+        // 3. Set State
+        setProduct(prodData);
+        setQuantity(prodData.min_order_quantity.toString());
       }
       setLoading(false);
     };
-    if (slug) fetchProduct();
-  }, [slug, supabase]);
 
-  const handleGetLocation = () => {
-    if (!navigator.geolocation) { alert("Geolocation is not supported by your browser."); return; }
-    setIsLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const { latitude, longitude } = position.coords;
-        try {
-          const response = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&zoom=18&addressdetails=1`, { headers: { "User-Agent": "DPDAgroFresh/1.0" } });
-          if (response.ok) {
-            const data = await response.json();
-            setLocation(data.display_name || `${latitude}, ${longitude}`);
-          } else { setLocation(`${latitude}, ${longitude}`); }
-        } catch { setLocation(`${latitude}, ${longitude}`); } finally { setIsLocating(false); }
-      },
-      () => { alert("Unable to retrieve location."); setIsLocating(false); },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
-  };
+    if (slug) fetchData();
+    
+  // IMPORTANT: Added currentZone?.id to the dependency array
+  }, [slug, supabase, currentZone?.id]);
 
   if (loading) return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-forest-600" /></div>;
   if (!product) return <div className="p-10 text-center text-red-500">Product not found.</div>;
 
-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999";
-  const message = `Hello DPD Agro Fresh, I would like to place a bulk order:\n\n*Product:* ${product.name}\n*Quantity:* ${quantity} kg/box\n*Delivery Location:* ${location}\n\nPlease confirm the final price and availability.`;
-  const whatsappLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+  const minQty = product.min_order_quantity || 100;
+  const isQuantityValid = Number(quantity) >= minQty;
+  const finalRatePerKg = (product.price || 0) + (currentZone?.extra_rate_per_kg || 0);
+  const totalAmount = isQuantityValid ? (Number(quantity) * finalRatePerKg) : 0;
+  const isFormValid = isQuantityValid && addressDetails && currentZone;
+
+  const handleProceed = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isFormValid) return;
+    
+    // Redirect to checkout page with URL parameters
+    router.push(`/checkout?product=${product.slug}&qty=${quantity}&address=${encodeURIComponent(addressDetails)}&zone=${currentZone.id}`);
+  };
 
   return (
     <div className="bg-white min-h-screen py-8">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         
-        <nav className="flex items-center text-sm text-neutral-500 mb-8 overflow-x-auto whitespace-nowrap pb-2">
+        <nav className="flex items-center text-sm text-neutral-500 mb-8">
           <Link href="/" className="hover:text-forest-600">Home</Link>
-          <ChevronRight className="h-4 w-4 mx-2 shrink-0" />
+          <ChevronRight className="h-4 w-4 mx-2" />
           <Link href="/products" className="hover:text-forest-600">Products</Link>
-          <ChevronRight className="h-4 w-4 mx-2 shrink-0" />
+          <ChevronRight className="h-4 w-4 mx-2" />
           <span className="text-neutral-900 font-medium truncate">{product.name}</span>
         </nav>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
           
-          {/* Image */}
-          <div className="relative aspect-square overflow-hidden rounded-2xl bg-neutral-50 border border-neutral-200">
-            <Image src={product.image_url || getFallbackImage(product.name)} alt={product.name} fill priority className="object-cover" />
-            {!product.is_available && (
-              <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center">
-                <span className="bg-red-600 text-white px-4 py-2 rounded-lg font-bold tracking-wide uppercase">Out of Stock</span>
-              </div>
-            )}
+          <div className="relative aspect-square overflow-hidden rounded-2xl bg-white border border-neutral-200">
+            <Image src={product.image_url} alt={product.name} fill priority className="object-cover" />
           </div>
 
-          {/* Details & Form */}
           <div className="flex flex-col">
-            <Link href={`/products?category=${(product.categories as any)?.slug}`} className="text-xs font-bold uppercase tracking-wider text-leaf-600 hover:text-leaf-700 mb-2">
-              {(product.categories as any)?.name || "Produce"}
-            </Link>
+            <span className="text-xs font-bold uppercase tracking-wider text-leaf-600 mb-2">{(product.categories as any)?.name}</span>
             <h1 className="text-3xl sm:text-4xl font-bold text-neutral-900">{product.name}</h1>
             
-            <div className="mt-6 text-neutral-700 leading-relaxed text-base whitespace-pre-line border-l-4 border-forest-500 pl-4 bg-neutral-50 py-4 rounded-r-lg">
-              {product.description || "Premium quality wholesale produce, sourced directly from trusted farms and suppliers."}
-            </div>
+            <p className="text-neutral-600 leading-relaxed text-sm mt-4 mb-6">
+              {product.description || "Premium quality wholesale produce."}
+            </p>
 
-            {/* Order Form */}
-            <div className="mt-8 bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm">
-              <h2 className="text-lg font-bold text-neutral-900 mb-4">Place Bulk Order</h2>
-              <div className="space-y-4 mb-6">
+            <div className="bg-neutral-50 p-6 rounded-2xl border border-neutral-200">
+              <h2 className="text-lg font-bold text-neutral-900 mb-4">Order Details</h2>
+              
+              <form onSubmit={handleProceed} className="space-y-5">
+                
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Required Quantity</label>
-                  <input type="text" placeholder="e.g. 500 kg, 10 boxes" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 focus:border-forest-500 focus:outline-none" required />
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Quantity ({product.unit}) * (Min: {minQty})</label>
+                  <input 
+                    type="number" 
+                    min={minQty}
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                    className={`w-full rounded-lg border px-4 py-2.5 focus:outline-none ${!isQuantityValid ? "border-red-500" : "border-neutral-300"}`}
+                  />
+                  {!isQuantityValid && quantity && (
+                    <p className="text-xs text-red-500 font-bold mt-1.5 flex items-center gap-1">
+                      <AlertCircle className="h-3 w-3" /> Minimum order is {minQty} {product.unit}.
+                    </p>
+                  )}
                 </div>
+
                 <div>
-                  <label className="block text-sm font-medium text-neutral-700 mb-1">Delivery Location / City <span className="text-red-500">*</span></label>
-                  <div className="flex gap-2">
-                    <input type="text" placeholder="e.g. Shop Name, Street, City" value={location} onChange={(e) => setLocation(e.target.value)} className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 focus:border-forest-500 focus:outline-none" required />
-                    <button type="button" onClick={handleGetLocation} disabled={isLocating} className="md:hidden shrink-0 flex items-center justify-center gap-2 rounded-lg bg-white border border-neutral-300 px-4 py-2 text-sm font-semibold text-forest-700 hover:bg-forest-50 transition disabled:opacity-50">
-                      {isLocating ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
-                    </button>
+                  <label className="block text-sm font-medium text-neutral-700 mb-1">Exact Address *</label>
+                  <input 
+                    type="text" 
+                    placeholder="Shop name, street, landmark..."
+                    value={addressDetails}
+                    onChange={(e) => setAddressDetails(e.target.value)}
+                    className="w-full rounded-lg border border-neutral-300 px-4 py-2.5 focus:border-forest-500 focus:outline-none"
+                    required
+                  />
+                </div>
+
+                {isQuantityValid && currentZone && (
+                  <div className="bg-white border border-neutral-200 p-4 rounded-xl space-y-3 mt-4">
+                    <div className="flex justify-between items-center text-sm text-neutral-600">
+                      <span>Rate for {currentZone.zone_name}:</span>
+                      <span className="font-bold text-lg text-forest-700">₹{finalRatePerKg} / {product.unit}</span>
+                    </div>
+                    <div className="flex justify-between items-center border-t border-neutral-200 pt-3 mt-1">
+                      <span className="font-bold text-neutral-900 text-lg">Total Amount:</span>
+                      <span className="text-2xl font-extrabold text-forest-800">₹{totalAmount.toLocaleString()}</span>
+                    </div>
                   </div>
-                  <p className="text-xs text-neutral-500 mt-1">Please verify and add specific details for accurate delivery.</p>
-                </div>
-              </div>
-              <a href={whatsappLink} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (!location || !quantity) { e.preventDefault(); alert("Please fill in quantity and location."); } }} className={`w-full flex items-center justify-center gap-2 rounded-xl py-4 text-center text-lg font-bold text-white transition shadow-md ${location && quantity ? "bg-[#25D366] hover:bg-[#20bd5a] shadow-[#25D366]/20" : "bg-neutral-400 cursor-not-allowed"}`}>
-                <MessageCircle className="h-6 w-6" /> Order on WhatsApp
-              </a>
+                )}
+
+                <button 
+                  type="submit"
+                  disabled={!isFormValid}
+                  className={`w-full py-4 rounded-xl font-bold text-lg text-white transition shadow-md ${isFormValid ? 'bg-forest-600 hover:bg-forest-700' : 'bg-neutral-400 cursor-not-allowed'}`}
+                >
+                  Proceed to Checkout
+                </button>
+              </form>
             </div>
           </div>
         </div>
-
-        {/* --- TRUST BADGES MOVED TO BOTTOM --- */}
-        <div className="hidden md:flex justify-between items-center bg-neutral-50 rounded-2xl p-6 mt-16 border border-neutral-100">
-          <div className="flex flex-col items-center text-center">
-            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><ShieldCheck className="h-6 w-6 text-forest-600" /></div>
-            <p className="font-bold text-sm text-neutral-800">Quality Products</p>
-          </div>
-          <div className="flex flex-col items-center text-center">
-            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><Truck className="h-6 w-6 text-forest-600" /></div>
-            <p className="font-bold text-sm text-neutral-800">Bulk Supply</p>
-          </div>
-          <div className="flex flex-col items-center text-center">
-            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><Clock className="h-6 w-6 text-forest-600" /></div>
-            <p className="font-bold text-sm text-neutral-800">On Time</p>
-          </div>
-          <div className="flex flex-col items-center text-center">
-            <div className="bg-white p-3 rounded-full mb-2 shadow-sm"><BadgeCheck className="h-6 w-6 text-forest-600" /></div>
-            <p className="font-bold text-sm text-neutral-800">Best Rates</p>
-          </div>
-        </div>
-
       </div>
     </div>
   );
