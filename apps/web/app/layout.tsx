@@ -19,7 +19,6 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      {/* Added suppressHydrationWarning here */}
       <body suppressHydrationWarning>{children}</body>
     </html>
   );
