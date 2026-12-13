@@ -1,3 +1,5 @@
+"use client"; // <-- Yeh line 404 crash ko rokti hai
+
 import Link from "next/link";
 
 export default function NotFound() {

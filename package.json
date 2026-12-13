@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "prebuild": "node patch-gradle-paths.js",
     "dev:web": "pnpm --filter web dev",
     "dev:mobile": "pnpm --filter mobile start",
     "build:web": "pnpm --filter web build",
@@ -15,7 +14,10 @@
     "prettier": "^3.0.0",
     "typescript": "^5.9.0"
   },
-  "dependencies": {
-    "invariant": "^2.2.4"
+  "pnpm": {
+    "overrides": {
+      "react": "19.1.0",
+      "react-dom": "19.1.0"
+    }
   }
 }
