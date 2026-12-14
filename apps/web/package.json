@@ -1,7 +1,8 @@
 {
-  "name": "web",
+   "name": "dpd-agro-fresh",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
