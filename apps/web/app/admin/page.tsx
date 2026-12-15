@@ -70,7 +70,7 @@ export default function AdminDashboard() {
       <div>
         <h1 className="text-3xl font-bold text-forest-700">Dashboard Overview</h1>
         <p className="mt-2 text-neutral-600">
-          Welcome back. Here is what is happening with DPD Agro Fresh today.
+          Welcome back. Here is what is happening with DPD Agro Enterprises today.
         </p>
       </div>
 

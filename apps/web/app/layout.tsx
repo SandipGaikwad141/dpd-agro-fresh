@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DPD Agro Fresh",
+  title: "DPD Agro Enterprises",
   description: "Wholesale agricultural produce enquiries and quotations.",
 };
 

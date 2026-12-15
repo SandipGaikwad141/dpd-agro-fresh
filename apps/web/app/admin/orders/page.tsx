@@ -96,9 +96,9 @@ export default function OrdersPage() {
                             'bg-neutral-100 text-neutral-700 border-neutral-200'}
                         `}
                       >
-                        <option value="pending_verification">Pending (Check Bank)</option>
-                        <option value="paid">Paid (Verified)</option>
-                        <option value="failed">Failed</option>
+                        <option value="COD">COD (Cash Pending)</option>
+<option value="paid">Paid (Cash Received)</option>
+<option value="failed">Cancelled / Failed</option>
                       </select>
                     </td>
                   </tr>

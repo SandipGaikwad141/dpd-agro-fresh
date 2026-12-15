@@ -4,7 +4,7 @@ import { HelpCircle, ChevronDown } from "lucide-react";
 const faqs = [
   {
     question: "Are you a retail store or a wholesale supplier?",
-    answer: "DPD Agro Fresh is strictly a B2B (Business-to-Business) wholesale, import-export, and bulk supply business. We do not sell directly to individual consumers or in retail quantities.",
+    answer: "DPD Agro Enterprises is strictly a B2B (Business-to-Business) wholesale, import-export, and bulk supply business. We do not sell directly to individual consumers or in retail quantities.",
   },
   {
     question: "How do I get a price quotation?",
@@ -39,7 +39,7 @@ export default function FAQPage() {
           </div>
           <h1 className="text-4xl font-bold tracking-tight text-forest-700 mb-4">Frequently Asked Questions</h1>
           <p className="text-lg text-neutral-600">
-            Everything you need to know about sourcing wholesale produce from DPD Agro Fresh.
+            Everything you need to know about sourcing wholesale produce from DPD Agro Enterprises.
           </p>
         </div>
 

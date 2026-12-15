@@ -8,12 +8,12 @@ export default function TermsPage() {
 
         <div className="max-w-none">
           <p className="text-lg text-neutral-600 leading-relaxed mb-6">
-            Welcome to DPD Agro Fresh. By accessing our website, mobile applications, or engaging in business with us, you agree to the following terms and conditions. Please read them carefully.
+            Welcome to DPD Agro Enterprises. By accessing our website, mobile applications, or engaging in business with us, you agree to the following terms and conditions. Please read them carefully.
           </p>
 
           <h2 className="text-2xl font-bold text-forest-700 mt-10 mb-4">1. B2B Wholesale Only</h2>
           <p className="text-neutral-600 mb-6">
-            DPD Agro Fresh operates strictly as a Business-to-Business (B2B) wholesale, import-export, and bulk supply business. We do not engage in retail sales to individual consumers. By placing an enquiry, you confirm that you are acting on behalf of a registered business or commercial entity.
+            DPD Agro Enterprises operates strictly as a Business-to-Business (B2B) wholesale, import-export, and bulk supply business. We do not engage in retail sales to individual consumers. By placing an enquiry, you confirm that you are acting on behalf of a registered business or commercial entity.
           </p>
 
           <h2 className="text-2xl font-bold text-forest-700 mt-10 mb-4">2. Quotations and Pricing</h2>

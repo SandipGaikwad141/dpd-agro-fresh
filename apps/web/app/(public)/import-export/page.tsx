@@ -28,7 +28,7 @@ export default function ImportExportPage() {
             Bridging Farms<br className="hidden sm:block" /> and Markets
           </h1>
           <p className="mx-auto max-w-2xl text-lg sm:text-xl text-neutral-200 drop-shadow-md">
-            DPD Agro Fresh facilitates seamless trade of premium agricultural produce across India and international borders. 
+            DPD Agro Enterprises facilitates seamless trade of premium agricultural produce across India and international borders. 
           </p>
         </div>
       </section>

@@ -17,7 +17,7 @@ export default function Header() {
             <Sprout size={24} color="white" />
           </View>
           <View>
-            <Text className="text-forest-700 font-extrabold text-xl tracking-tight">DPD Agro Fresh</Text>
+            <Text className="text-forest-700 font-extrabold text-xl tracking-tight">DPD Agro Enterprises</Text>
             <Text className="text-neutral-500 text-[10px] uppercase font-bold tracking-wider">Wholesale B2B</Text>
           </View>
         </View>

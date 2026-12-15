@@ -24,7 +24,7 @@ export default function AboutPage() {
             <span className="text-leaf-400">Grown for Scale.</span>
           </h1>
           <p className="mx-auto max-w-2xl text-lg text-forest-100">
-            From the heart of Sangamner, Maharashtra, DPD Agro Fresh connects premium Indian farms and global suppliers to businesses across India.
+            From the heart of Sangamner, Maharashtra, DPD Agro Enterprises connects premium Indian farms and global suppliers to businesses across India.
           </p>
         </div>
       </section>
@@ -36,7 +36,7 @@ export default function AboutPage() {
             <div>
               <h2 className="text-3xl font-bold text-forest-700 mb-6">Who We Are</h2>
               <p className="text-lg text-neutral-600 leading-relaxed mb-6">
-                DPD Agro Fresh is a leading import-export and wholesale agricultural produce business. Based in Sangamner, Maharashtra, we specialize in sourcing and supplying fresh Indian vegetables, exotic vegetables, domestic fruits, exotic imported fruits, and pulses (Kad Dhanya).
+                DPD Agro Enterprises is a leading import-export and wholesale agricultural produce business. Based in Sangamner, Maharashtra, we specialize in sourcing and supplying fresh Indian vegetables, exotic vegetables, domestic fruits, exotic imported fruits, and pulses (Kad Dhanya).
               </p>
               <p className="text-lg text-neutral-600 leading-relaxed mb-8">
                 We serve a growing network of over <strong>15,000+ customers</strong> across Maharashtra, Karnataka, and other established markets. Our focus is on reliability, bulk supply capability, and maintaining the highest standards of produce quality.
@@ -54,7 +54,7 @@ export default function AboutPage() {
             <div className="relative h-[500px] rounded-2xl overflow-hidden shadow-xl">
               <Image
                 src="https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&q=80&w=1000"
-                alt="Fresh produce at DPD Agro Fresh"
+                alt="Fresh produce at DPD Agro Enterprises"
                 fill
                 className="object-cover"
               />

@@ -40,9 +40,9 @@ export default function Footer() {
           <div className="lg:col-span-1">
             <Link href="/" className="flex items-center gap-3 mb-6">
               <div className="bg-white p-1.5 rounded-lg shadow-sm">
-                <Image src="/logo.png" alt="DPD Agro Fresh" width={36} height={36} className="object-contain" />
+                <Image src="/logo.png" alt="DPD Agro Enterprises" width={36} height={36} className="object-contain" />
               </div>
-              <span className="text-xl font-bold text-white tracking-tight">DPD Agro Fresh</span>
+              <span className="text-xl font-bold text-white tracking-tight">DPD Agro Enterprises</span>
             </Link>
             <p className="text-sm text-neutral-400 leading-relaxed mb-6 pr-4">
               Premium wholesale agricultural produce, catering to businesses across Maharashtra, Karnataka, and beyond.
@@ -141,7 +141,7 @@ export default function Footer() {
           >
             &copy; {new Date().getFullYear()}
           </span>{" "}
-          DPD Agro Fresh. All rights reserved.
+          DPD Agro Enterprises. All rights reserved.
         </p>
       </div>
     </footer>

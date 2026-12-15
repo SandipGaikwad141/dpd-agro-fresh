@@ -99,7 +99,7 @@ export default function Navbar() {
         {/* Logo & Location */}
         <div className="flex items-center gap-4 shrink-0">
           <div onClick={handleLogoClick} className="flex items-center gap-2 cursor-pointer select-none">
-            <Image src="/logo.png" alt="DPD Agro Fresh" width={44} height={44} className="object-contain" priority />
+            <Image src="/logo.png" alt="DPD Agro Enterprises" width={44} height={44} className="object-contain" priority />
           </div>
 
           {/* Location Selector */}
