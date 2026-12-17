@@ -12,8 +12,8 @@ export default function RegisterForm() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [zoneId, setZoneId] = useState("");
-  const [zoneName, setZoneName] = useState("");
+  const [areaId, setAreaId] = useState("");
+  const [areaLabel, setAreaLabel] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -22,21 +22,26 @@ export default function RegisterForm() {
   const router = useRouter();
   const supabase = createClient();
 
-  // Map page se wapas aane par selected zone localStorage se uthao
+  // Map page se select kiya area load karo
   useEffect(() => {
-    const loadSavedZone = async () => {
-      const savedZoneId = localStorage.getItem("register_zone_id");
-      if (!savedZoneId) return;
+    const loadSavedArea = async () => {
+      const savedAreaId = localStorage.getItem("register_area_id");
+      if (!savedAreaId) return;
 
-      setZoneId(savedZoneId);
+      setAreaId(savedAreaId);
+
       const { data } = await supabase
-        .from("delivery_zones")
-        .select("id, zone_name")
-        .eq("id", savedZoneId)
+        .from("delivery_areas")
+        .select("id, name, delivery_zones ( zone_name )")
+        .eq("id", savedAreaId)
         .single();
-      if (data) setZoneName(data.zone_name);
+
+      if (data) {
+        const cityName = (data.delivery_zones as any)?.zone_name;
+        setAreaLabel(cityName ? `${data.name}, ${cityName}` : data.name);
+      }
     };
-    loadSavedZone();
+    loadSavedArea();
   }, [supabase]);
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -51,8 +56,8 @@ export default function RegisterForm() {
       return;
     }
 
-    if (!zoneId) {
-      setError("Please select your delivery location on the map first.");
+    if (!areaId) {
+      setError("Please select your delivery area on the map first.");
       setLoading(false);
       return;
     }
@@ -72,12 +77,24 @@ export default function RegisterForm() {
     }
 
     if (authData.user) {
-      await supabase
-        .from("profiles")
-        .update({ delivery_zone_id: zoneId })
-        .eq("id", authData.user.id);
+      // Parent city ka id nikalo (pricing ke liye)
+      const { data: areaRow } = await supabase
+        .from("delivery_areas")
+        .select("parent_city_id")
+        .eq("id", areaId)
+        .single();
 
-      localStorage.removeItem("register_zone_id");
+      if (areaRow) {
+        await supabase
+          .from("profiles")
+          .update({
+            delivery_area_id: areaId,
+            delivery_zone_id: areaRow.parent_city_id,
+          })
+          .eq("id", authData.user.id);
+      }
+
+      localStorage.removeItem("register_area_id");
       setSuccess("Account created successfully! Redirecting to login...");
       setTimeout(() => router.push("/auth/login"), 2000);
     }
@@ -85,7 +102,6 @@ export default function RegisterForm() {
 
   return (
     <div className="w-full max-w-md space-y-8 rounded-3xl bg-white p-8 sm:p-10 shadow-xl border border-neutral-100">
-
       <div className="text-center">
         <div className="mx-auto mb-4 flex justify-center">
           <Image src="/logo.png" alt="Logo" width={80} height={80} className="object-contain" priority />
@@ -122,21 +138,21 @@ export default function RegisterForm() {
           </div>
         </div>
 
-        {/* MAP-BASED LOCATION PICKER */}
+        {/* MAP-BASED AREA PICKER */}
         <div>
-          <label className="block text-sm font-medium text-neutral-700 mb-1">Delivery Location *</label>
+          <label className="block text-sm font-medium text-neutral-700 mb-1">Delivery Area *</label>
           <button
             type="button"
             onClick={() => router.push("/location?mode=register&redirect=/auth/register")}
             className={`w-full flex items-center gap-2 rounded-xl border px-4 py-3 bg-white text-left transition ${
-              zoneName ? "border-forest-500 bg-forest-50" : "border-neutral-300 hover:border-forest-500"
+              areaLabel ? "border-forest-500 bg-forest-50" : "border-neutral-300 hover:border-forest-500"
             }`}
           >
-            <MapPin className={`h-5 w-5 ${zoneName ? "text-forest-600" : "text-neutral-400"}`} />
-            <span className={`flex-1 ${zoneName ? "text-forest-800 font-bold" : "text-neutral-400"}`}>
-              {zoneName || "Select location on map..."}
+            <MapPin className={`h-5 w-5 shrink-0 ${areaLabel ? "text-forest-600" : "text-neutral-400"}`} />
+            <span className={`flex-1 truncate ${areaLabel ? "text-forest-800 font-bold" : "text-neutral-400"}`}>
+              {areaLabel || "Select area on map..."}
             </span>
-            {zoneName && <Check className="h-5 w-5 text-forest-600" />}
+            {areaLabel && <Check className="h-5 w-5 text-forest-600 shrink-0" />}
           </button>
           <p className="text-xs text-neutral-500 mt-1">
             We currently serve Mumbai, Pune, Kolhapur, Nashik, Surat, and Vadodara.

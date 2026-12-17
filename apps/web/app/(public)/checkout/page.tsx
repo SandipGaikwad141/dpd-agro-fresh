@@ -12,7 +12,7 @@ function CheckoutContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const supabase = createClient();
-  const { currentZone } = useLocation();
+  const { currentZone, currentArea } = useLocation();
 
   const productSlug = searchParams.get("product");
   const quantity = searchParams.get("qty");
@@ -39,6 +39,7 @@ function CheckoutContent() {
         .single();
       if (prodData) setProduct(prodData);
 
+      // Pricing lookup parent city (currentZone) se hogi
       let calculatedPrice = prodData?.price || 0;
       if (prodData?.id && currentZone?.id) {
         const { data: locPrice } = await supabase
@@ -48,7 +49,9 @@ function CheckoutContent() {
           .eq("zone_id", currentZone.id)
           .single();
         if (locPrice) calculatedPrice = locPrice.price;
-        else if (currentZone?.extra_rate_per_kg) calculatedPrice = calculatedPrice + currentZone.extra_rate_per_kg;
+        else if (currentZone?.extra_rate_per_kg) {
+          calculatedPrice = calculatedPrice + currentZone.extra_rate_per_kg;
+        }
       }
       setFinalPricePerKg(calculatedPrice);
 
@@ -76,7 +79,7 @@ function CheckoutContent() {
     return (
       <div className="p-10 text-center text-red-500">
         Please select a delivery location from the top menu.
-        <Link href="/products" className="underline block mt-2">Go back</Link>
+        <Link href="/location" className="underline block mt-2">Select Location</Link>
       </div>
     );
   }
@@ -93,6 +96,10 @@ function CheckoutContent() {
   const parsedQty = Number(quantity);
   const totalAmount = parsedQty * finalPricePerKg;
 
+  const deliveryLabel = currentArea
+    ? `${currentArea.name}, ${currentZone.zone_name}`
+    : currentZone.zone_name;
+
   const handleConfirmOrder = async () => {
     setIsSubmitting(true);
 
@@ -102,7 +109,7 @@ function CheckoutContent() {
       return;
     }
 
-    const fullLocation = `${currentZone.zone_name} - ${address}`;
+    const fullLocation = `${currentArea ? currentArea.name + ", " : ""}${currentZone.zone_name} - ${address}`;
 
     const { data: order, error } = await supabase
       .from("orders")
@@ -132,7 +139,8 @@ function CheckoutContent() {
     });
 
     const shortId = order.id.split("-")[0].toUpperCase();
-    const adminWhatsApp = settings?.whatsapp_number || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999";
+    const adminWhatsApp =
+      settings?.whatsapp_number || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999";
 
     let waMsg = "";
     if (paymentMethod === "COD") {
@@ -168,14 +176,16 @@ function CheckoutContent() {
               <div>
                 <h3 className="font-bold text-neutral-900">{product.name}</h3>
                 <p className="text-sm text-neutral-500">{parsedQty} {product.unit}</p>
-                <p className="text-xs text-forest-600 font-medium mt-1">{(product.categories as any)?.name}</p>
+                <p className="text-xs text-forest-600 font-medium mt-1">
+                  {(product.categories as any)?.name}
+                </p>
               </div>
             </div>
 
             <div className="space-y-3 text-sm border-t border-neutral-200 pt-4">
               <div className="flex justify-between text-neutral-600">
                 <span>Delivering to:</span>
-                <span className="font-semibold text-right max-w-[150px] truncate">{currentZone.zone_name}</span>
+                <span className="font-semibold text-right max-w-[180px] truncate">{deliveryLabel}</span>
               </div>
               <div className="flex justify-between text-neutral-600">
                 <span>Address:</span>
@@ -199,18 +209,30 @@ function CheckoutContent() {
             <div className="flex gap-4 mb-6">
               <button
                 onClick={() => setPaymentMethod("COD")}
-                className={`flex-1 p-4 rounded-xl border-2 transition text-center ${paymentMethod === "COD" ? "border-forest-600 bg-forest-50" : "border-neutral-200"}`}
+                className={`flex-1 p-4 rounded-xl border-2 transition text-center ${
+                  paymentMethod === "COD" ? "border-forest-600 bg-forest-50" : "border-neutral-200"
+                }`}
               >
-                <Banknote className={`h-6 w-6 mx-auto mb-2 ${paymentMethod === "COD" ? "text-forest-700" : "text-neutral-400"}`} />
+                <Banknote
+                  className={`h-6 w-6 mx-auto mb-2 ${
+                    paymentMethod === "COD" ? "text-forest-700" : "text-neutral-400"
+                  }`}
+                />
                 <span className="font-bold text-neutral-900 block">Cash on Delivery</span>
                 <span className="text-xs text-neutral-500">Pay cash at delivery</span>
               </button>
 
               <button
                 onClick={() => setPaymentMethod("BANK")}
-                className={`flex-1 p-4 rounded-xl border-2 transition text-center ${paymentMethod === "BANK" ? "border-forest-600 bg-forest-50" : "border-neutral-200"}`}
+                className={`flex-1 p-4 rounded-xl border-2 transition text-center ${
+                  paymentMethod === "BANK" ? "border-forest-600 bg-forest-50" : "border-neutral-200"
+                }`}
               >
-                <Building2 className={`h-6 w-6 mx-auto mb-2 ${paymentMethod === "BANK" ? "text-forest-700" : "text-neutral-400"}`} />
+                <Building2
+                  className={`h-6 w-6 mx-auto mb-2 ${
+                    paymentMethod === "BANK" ? "text-forest-700" : "text-neutral-400"
+                  }`}
+                />
                 <span className="font-bold text-neutral-900 block">Bank Transfer</span>
                 <span className="text-xs text-neutral-500">NEFT / IMPS</span>
               </button>
@@ -223,7 +245,10 @@ function CheckoutContent() {
                   <p><strong>Bank:</strong> {settings?.bank_name || "Not set"}</p>
                   <p><strong>A/C No:</strong> {settings?.account_number || "Not set"}</p>
                   <p><strong>IFSC:</strong> {settings?.ifsc_code || "Not set"}</p>
-                  <p><strong>Amount:</strong> <span className="font-bold text-forest-700">₹{totalAmount.toLocaleString()}</span></p>
+                  <p>
+                    <strong>Amount:</strong>{" "}
+                    <span className="font-bold text-forest-700">₹{totalAmount.toLocaleString()}</span>
+                  </p>
                 </div>
               </div>
             )}
@@ -242,7 +267,11 @@ function CheckoutContent() {
               disabled={isSubmitting}
               className="w-full py-4 rounded-xl bg-forest-600 text-white font-bold text-lg hover:bg-forest-700 transition shadow-lg flex items-center justify-center gap-2"
             >
-              {isSubmitting ? <Loader2 className="h-6 w-6 animate-spin" /> : <MessageCircle className="h-6 w-6" />}
+              {isSubmitting ? (
+                <Loader2 className="h-6 w-6 animate-spin" />
+              ) : (
+                <MessageCircle className="h-6 w-6" />
+              )}
               {isSubmitting ? "Placing Order..." : "Place Order & Chat on WhatsApp"}
             </button>
           </div>

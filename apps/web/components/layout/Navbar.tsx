@@ -14,11 +14,11 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [isMounted, setIsMounted] = useState(false);
-  
+
   const { language, setLanguage, t } = useLanguage();
   const { wishlist } = useWishlist();
-  const { currentZone } = useLocation();
-  
+  const { currentZone, currentArea } = useLocation();
+
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -63,6 +63,12 @@ export default function Navbar() {
     }
   };
 
+  const locationLabel = currentArea
+    ? `${currentArea.name}, ${currentZone?.zone_name}`
+    : currentZone
+    ? currentZone.zone_name
+    : "Select Location";
+
   const links = [
     { name: t("home"), href: "/" },
     { name: t("products"), href: "/products" },
@@ -74,17 +80,14 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white shadow-sm border-b border-neutral-200">
-      
       {/* TOP ROW */}
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 gap-4">
-        
         {/* Logo & Location */}
         <div className="flex items-center gap-4 shrink-0">
           <Link href="/" className="flex items-center gap-2">
             <Image src="/logo.png" alt="DPD Agro Enterprises" width={44} height={44} className="object-contain" priority />
           </Link>
 
-          {/* MAP-BASED LOCATION SELECTOR - CLICK TO OPEN MAP */}
           <button
             onClick={() => router.push("/location")}
             className="hidden md:flex flex-col items-start text-left border-l border-neutral-200 pl-4 hover:text-forest-600 transition group"
@@ -93,11 +96,9 @@ export default function Navbar() {
               Delivering to
             </span>
             <div className="flex items-center gap-1 text-sm font-bold text-forest-700">
-              <MapPin className="h-4 w-4" />
-              <span className="truncate max-w-[100px]">
-                {currentZone ? currentZone.zone_name : "Select Location"}
-              </span>
-              <ChevronDown className="h-4 w-4" />
+              <MapPin className="h-4 w-4 shrink-0" />
+              <span className="truncate max-w-[140px]">{locationLabel}</span>
+              <ChevronDown className="h-4 w-4 shrink-0" />
             </div>
           </button>
         </div>
@@ -118,7 +119,6 @@ export default function Navbar() {
 
         {/* Right Actions */}
         <div className="flex items-center gap-3 sm:gap-5 shrink-0">
-          
           <div className="hidden lg:flex items-center gap-1 text-neutral-500 cursor-pointer">
             <Globe className="h-4 w-4" />
             <select
@@ -172,7 +172,11 @@ export default function Navbar() {
       <div className="hidden lg:block border-t border-neutral-100 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-center gap-10 px-4 sm:px-6 lg:px-8 py-3">
           {links.map((link) => (
-            <Link key={link.name} href={link.href} className={`text-sm font-bold transition-colors hover:text-forest-600 ${pathname === link.href ? "text-forest-700" : "text-neutral-600"}`}>
+            <Link
+              key={link.name}
+              href={link.href}
+              className={`text-sm font-bold transition-colors hover:text-forest-600 ${pathname === link.href ? "text-forest-700" : "text-neutral-600"}`}
+            >
               {link.name}
             </Link>
           ))}
@@ -197,32 +201,50 @@ export default function Navbar() {
             </form>
 
             <button
-              onClick={() => { setIsOpen(false); router.push("/location"); }}
+              onClick={() => {
+                setIsOpen(false);
+                router.push("/location");
+              }}
               className="w-full text-left mb-3 mt-2 px-3 py-2 bg-forest-50 border border-forest-200 rounded-lg"
             >
-              <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider block">Delivering to</span>
+              <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider block">
+                Delivering to
+              </span>
               <span className="text-sm font-bold text-forest-800 flex items-center gap-1 mt-1">
                 <MapPin className="h-4 w-4" />
-                {currentZone ? currentZone.zone_name : "Select Location"}
+                {locationLabel}
               </span>
             </button>
 
             {links.map((link) => (
-              <Link key={link.name} href={link.href} onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2 text-base font-medium text-neutral-700 hover:bg-forest-50 hover:text-forest-700">
+              <Link
+                key={link.name}
+                href={link.href}
+                onClick={() => setIsOpen(false)}
+                className="block rounded-lg px-3 py-2 text-base font-medium text-neutral-700 hover:bg-forest-50 hover:text-forest-700"
+              >
                 {link.name}
               </Link>
             ))}
 
             <div className="flex items-center gap-2 px-3 py-3 border-t border-neutral-100 mt-2">
               <Globe className="h-5 w-5 text-neutral-400" />
-              <select value={language} onChange={(e) => setLanguage(e.target.value as any)} className="bg-transparent text-base font-medium focus:outline-none">
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as any)}
+                className="bg-transparent text-base font-medium focus:outline-none"
+              >
                 <option value="en">English</option>
                 <option value="hi">हिंदी</option>
                 <option value="mr">मराठी</option>
               </select>
             </div>
 
-            <Link href="/wishlist" onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2 text-base font-medium text-neutral-700 hover:bg-forest-50 mt-2">
+            <Link
+              href="/wishlist"
+              onClick={() => setIsOpen(false)}
+              className="block rounded-lg px-3 py-2 text-base font-medium text-neutral-700 hover:bg-forest-50 mt-2"
+            >
               My Wishlist ({wishlist.length})
             </Link>
           </div>
