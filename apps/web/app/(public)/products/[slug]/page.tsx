@@ -66,10 +66,18 @@ export default function ProductDetailPage() {
   const totalAmount = isQuantityValid ? (Number(quantity) * finalRatePerKg) : 0;
   const isFormValid = isQuantityValid && addressDetails && currentZone;
 
-  const handleProceed = (e: React.FormEvent) => {
+  const handleProceed = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isFormValid) return;
-    
+
+    // Check if user is logged in
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      alert("Please login or register first to place an order.");
+      router.push(`/auth/login?redirect=/products/${slug}`);
+      return;
+    }
+
     // Redirect to checkout page with URL parameters
     router.push(`/checkout?product=${product.slug}&qty=${quantity}&address=${encodeURIComponent(addressDetails)}&zone=${currentZone.id}`);
   };
