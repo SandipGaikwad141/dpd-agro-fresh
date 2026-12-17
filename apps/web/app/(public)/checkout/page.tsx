@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronRight, Loader2, MessageCircle, Banknote, ShieldCheck } from "lucide-react";
+import { ChevronRight, Loader2, MessageCircle, Banknote, Building2, ShieldCheck } from "lucide-react";
 import { useLocation } from "@/lib/LocationContext";
 
 function CheckoutContent() {
@@ -22,6 +22,7 @@ function CheckoutContent() {
   const [settings, setSettings] = useState<any>(null);
   const [finalPricePerKg, setFinalPricePerKg] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "BANK">("COD");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -110,8 +111,8 @@ function CheckoutContent() {
         status: "pending",
         delivery_location: fullLocation,
         total_amount: totalAmount,
-        payment_method: "COD",
-        payment_status: "COD",
+        payment_method: paymentMethod,
+        payment_status: paymentMethod === "COD" ? "COD" : "pending_verification",
       })
       .select()
       .single();
@@ -133,7 +134,12 @@ function CheckoutContent() {
     const shortId = order.id.split("-")[0].toUpperCase();
     const adminWhatsApp = settings?.whatsapp_number || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999";
 
-    const waMsg = `*NEW CASH ON DELIVERY ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Cash on Delivery\n*Amount:* ₹${totalAmount.toLocaleString()}\n*Item:* ${product.name} (${parsedQty} ${product.unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${fullLocation}\n\n_Hello DPD Agro Enterprises, I have placed a Cash on Delivery order. Please confirm my order and delivery._`;
+    let waMsg = "";
+    if (paymentMethod === "COD") {
+      waMsg = `*NEW CASH ON DELIVERY ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Cash on Delivery\n*Amount:* ₹${totalAmount.toLocaleString()}\n*Item:* ${product.name} (${parsedQty} ${product.unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${fullLocation}\n\n_Hello DPD Agro Enterprises, I have placed a Cash on Delivery order. Please confirm my order and delivery._`;
+    } else {
+      waMsg = `*NEW BANK TRANSFER ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Bank Transfer\n*Amount:* ₹${totalAmount.toLocaleString()}\n*Item:* ${product.name} (${parsedQty} ${product.unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${fullLocation}\n\n_Hello DPD Agro Enterprises, I have placed an order and will transfer the amount to your bank account. Please share/confirm bank details and I will send the payment screenshot._`;
+    }
 
     window.open(`https://wa.me/${adminWhatsApp}?text=${encodeURIComponent(waMsg)}`, "_blank");
 
@@ -186,26 +192,48 @@ function CheckoutContent() {
             </div>
           </div>
 
-          {/* RIGHT: COD Only */}
+          {/* RIGHT: Payment Method (Bank Transfer + COD) */}
           <div className="md:w-3/5 p-8 flex flex-col justify-center">
-            <h2 className="text-xl font-bold text-neutral-900 mb-6">Payment Method</h2>
+            <h2 className="text-xl font-bold text-neutral-900 mb-6">Select Payment Method</h2>
 
-            <div className="p-5 rounded-xl border-2 border-forest-600 bg-forest-50 mb-6">
-              <div className="flex items-center gap-3">
-                <div className="bg-white p-2 rounded-lg shadow-sm">
-                  <Banknote className="h-6 w-6 text-forest-700" />
-                </div>
-                <div>
-                  <span className="font-bold text-neutral-900 block text-lg">Cash on Delivery</span>
-                  <span className="text-sm text-neutral-600">Pay in cash when your order is delivered</span>
-                </div>
-              </div>
+            <div className="flex gap-4 mb-6">
+              <button
+                onClick={() => setPaymentMethod("COD")}
+                className={`flex-1 p-4 rounded-xl border-2 transition text-center ${paymentMethod === "COD" ? "border-forest-600 bg-forest-50" : "border-neutral-200"}`}
+              >
+                <Banknote className={`h-6 w-6 mx-auto mb-2 ${paymentMethod === "COD" ? "text-forest-700" : "text-neutral-400"}`} />
+                <span className="font-bold text-neutral-900 block">Cash on Delivery</span>
+                <span className="text-xs text-neutral-500">Pay cash at delivery</span>
+              </button>
+
+              <button
+                onClick={() => setPaymentMethod("BANK")}
+                className={`flex-1 p-4 rounded-xl border-2 transition text-center ${paymentMethod === "BANK" ? "border-forest-600 bg-forest-50" : "border-neutral-200"}`}
+              >
+                <Building2 className={`h-6 w-6 mx-auto mb-2 ${paymentMethod === "BANK" ? "text-forest-700" : "text-neutral-400"}`} />
+                <span className="font-bold text-neutral-900 block">Bank Transfer</span>
+                <span className="text-xs text-neutral-500">NEFT / IMPS</span>
+              </button>
             </div>
 
-            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200 mb-8 flex items-start gap-3">
+            {paymentMethod === "BANK" && (
+              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-6 mb-6">
+                <h3 className="font-bold text-neutral-900 mb-4">Bank Transfer Details</h3>
+                <div className="bg-white p-4 rounded-lg border border-neutral-200 space-y-2 text-sm">
+                  <p><strong>Bank:</strong> {settings?.bank_name || "Not set"}</p>
+                  <p><strong>A/C No:</strong> {settings?.account_number || "Not set"}</p>
+                  <p><strong>IFSC:</strong> {settings?.ifsc_code || "Not set"}</p>
+                  <p><strong>Amount:</strong> <span className="font-bold text-forest-700">₹{totalAmount.toLocaleString()}</span></p>
+                </div>
+              </div>
+            )}
+
+            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200 mb-6 flex items-start gap-3">
               <ShieldCheck className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
               <p className="text-xs text-amber-800 font-medium">
-                Clicking the button below will save your order and take you to WhatsApp to directly chat with our team and confirm your delivery details.
+                {paymentMethod === "COD"
+                  ? "Clicking the button below will save your order and take you to WhatsApp to directly chat with our team and confirm your delivery."
+                  : "After transferring the amount to the bank details above, click the button below. Your order will be saved and you will be taken to WhatsApp to send the payment screenshot."}
               </p>
             </div>
 
