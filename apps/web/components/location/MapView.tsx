@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Popup, Circle, CircleMarker } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 
 if (typeof window !== "undefined") {
@@ -21,11 +21,27 @@ interface MapViewProps {
   areas: Area[];
   cityCoords: Record<string, { lat: number; lng: number; radius_km: number }>;
   onSelectArea: (area: Area) => void;
-  selectedAreaId?: string;
+  onPickPoint: (lat: number, lng: number) => void;
+  pickedPoint: { lat: number; lng: number } | null;
   userLoc: { lat: number; lng: number } | null;
 }
 
-export default function MapView({ zones, areas, cityCoords, onSelectArea, selectedAreaId, userLoc }: MapViewProps) {
+function MapClickHandler({ onClick }: { onClick: (lat: number, lng: number) => void }) {
+  useMapEvents({
+    click: (e) => onClick(e.latlng.lat, e.latlng.lng),
+  });
+  return null;
+}
+
+export default function MapView({
+  zones,
+  areas,
+  cityCoords,
+  onSelectArea,
+  onPickPoint,
+  pickedPoint,
+  userLoc,
+}: MapViewProps) {
   useEffect(() => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -36,9 +52,14 @@ export default function MapView({ zones, areas, cityCoords, onSelectArea, select
 
   return (
     <MapContainer center={[19.5, 74]} zoom={6} style={{ height: "100%", width: "100%" }}>
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" />
+      <MapClickHandler onClick={onPickPoint} />
 
-      {/* Cities: green circles */}
+      <TileLayer
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution="&copy; OpenStreetMap"
+      />
+
+      {/* Serviceable cities — green circles */}
       {zones.map((zone) => {
         const c = cityCoords[zone.zone_name];
         if (!c) return null;
@@ -50,29 +71,29 @@ export default function MapView({ zones, areas, cityCoords, onSelectArea, select
               pathOptions={{ color: "#2F6B3A", fillOpacity: 0.08, weight: 2 }}
             />
             <Marker position={[c.lat, c.lng]}>
-              <Popup>{zone.zone_name} (city)</Popup>
+              <Popup>{zone.zone_name}</Popup>
             </Marker>
           </Fragment>
         );
       })}
 
-      {/* Sub-areas: clickable dots */}
+      {/* Optional seeded areas — small dots */}
       {areas.map((area) => (
-        <CircleMarker
+        <Marker
           key={area.id}
-          center={[Number(area.lat), Number(area.lng)]}
-          radius={selectedAreaId === area.id ? 10 : 6}
-          pathOptions={{
-            color: selectedAreaId === area.id ? "#B8933D" : "#1A3D21",
-            fillColor: selectedAreaId === area.id ? "#B8933D" : "#2F6B3A",
-            fillOpacity: 0.9,
-            weight: 2,
-          }}
+          position={[Number(area.lat), Number(area.lng)]}
           eventHandlers={{ click: () => onSelectArea(area) }}
         >
           <Popup>{area.name}</Popup>
-        </CircleMarker>
+        </Marker>
       ))}
+
+      {/* User's picked point */}
+      {pickedPoint && (
+        <Marker position={[pickedPoint.lat, pickedPoint.lng]}>
+          <Popup>Your location</Popup>
+        </Marker>
+      )}
 
       {userLoc && <Marker position={[userLoc.lat, userLoc.lng]} />}
     </MapContainer>

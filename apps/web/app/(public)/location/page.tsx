@@ -2,10 +2,9 @@
 
 import { useEffect, useState, Suspense } from "react";
 import dynamic from "next/dynamic";
-import { createClient } from "@/lib/supabase/client";
 import { useLocation } from "@/lib/LocationContext";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, LocateFixed, AlertCircle, ArrowLeft, Check, MapPin, Search } from "lucide-react";
+import { Loader2, LocateFixed, AlertCircle, ArrowLeft, MapPin } from "lucide-react";
 
 const MapView = dynamic(() => import("@/components/location/MapView"), {
   ssr: false,
@@ -29,7 +28,11 @@ function haversine(lat1: number, lng1: number, lat2: number, lng2: number) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
@@ -41,57 +44,105 @@ function LocationPickerContent() {
   const redirectTo = searchParams.get("redirect") || "/";
   const mode = searchParams.get("mode") || "";
 
-  const [selectedArea, setSelectedArea] = useState<any>(null);
+  const [selected, setSelected] = useState<{
+    cityId: string;
+    cityName: string;
+    areaName: string;
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [isGeocoding, setIsGeocoding] = useState(false);
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [openCity, setOpenCity] = useState<string | null>(null);
 
-  const getCity = (areaId: string) => {
-    const area = allAreas.find(a => a.id === areaId);
-    return allZones.find(z => z.id === area?.parent_city_id);
+  const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=14&addressdetails=1`,
+        { headers: { "User-Agent": "DPDAgroEnterprises/1.0" } }
+      );
+      if (!res.ok) return "Selected Location";
+      const data = await res.json();
+      const addr = data.address || {};
+      return (
+        addr.suburb ||
+        addr.neighbourhood ||
+        addr.village ||
+        addr.town ||
+        addr.city_district ||
+        addr.city ||
+        addr.county ||
+        "Selected Location"
+      );
+    } catch {
+      return "Selected Location";
+    }
   };
 
-  const handleSelectArea = (area: any) => {
-    setSelectedArea(area);
+  const findCityForPoint = (lat: number, lng: number) => {
+    for (const z of allZones) {
+      const c = CITY_COORDS[z.zone_name];
+      if (!c) continue;
+      if (haversine(lat, lng, c.lat, c.lng) <= c.radius_km) return z;
+    }
+    return null;
+  };
+
+  const handlePickPoint = async (lat: number, lng: number) => {
+    setIsGeocoding(true);
     setError(null);
-    const city = allZones.find(z => z.id === area.parent_city_id);
-    if (city) setOpenCity(city.id);
+
+    const city = findCityForPoint(lat, lng);
+    if (!city) {
+      setSelected(null);
+      setError(
+        "This location is outside our serviceable areas. Please pick a point inside the green circles (Mumbai, Pune, Kolhapur, Nashik, Surat, Vadodara)."
+      );
+      setIsGeocoding(false);
+      return;
+    }
+
+    const areaName = await reverseGeocode(lat, lng);
+    setSelected({
+      cityId: city.id,
+      cityName: city.zone_name,
+      areaName,
+      lat,
+      lng,
+    });
+    setIsGeocoding(false);
+  };
+
+  const handleSelectSeededArea = (area: any) => {
+    const city = allZones.find((z) => z.id === area.parent_city_id);
+    if (!city) return;
+    setError(null);
+    setSelected({
+      cityId: city.id,
+      cityName: city.zone_name,
+      areaName: area.name,
+      lat: Number(area.lat),
+      lng: Number(area.lng),
+    });
   };
 
   const handleUseLocation = () => {
-    if (!navigator.geolocation) { setError("Geolocation not supported."); return; }
+    if (!navigator.geolocation) {
+      setError("Geolocation not supported.");
+      return;
+    }
     setIsLocating(true);
     setError(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const { latitude, longitude } = pos.coords;
-        setUserLoc({ lat: latitude, lng: longitude });
-
-        // Find nearest area within any serviceable city
-        let nearestArea = null;
-        let nearestDist = Infinity;
-        for (const area of allAreas) {
-          const city = allZones.find(z => z.id === area.parent_city_id);
-          if (!city) continue;
-          const cc = CITY_COORDS[city.zone_name];
-          if (!cc) continue;
-          const distToCity = haversine(latitude, longitude, cc.lat, cc.lng);
-          if (distToCity > cc.radius_km) continue;
-          const distToArea = haversine(latitude, longitude, Number(area.lat), Number(area.lng));
-          if (distToArea < nearestDist) { nearestDist = distToArea; nearestArea = area; }
-        }
-
-        if (nearestArea) {
-          handleSelectArea(nearestArea);
-        } else {
-          setError("We don't deliver to your current location yet. Please select another serviceable area from the map or list below.");
-        }
-        setIsLocating(false);
+        setUserLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        handlePickPoint(pos.coords.latitude, pos.coords.longitude).finally(() =>
+          setIsLocating(false)
+        );
       },
       () => {
-        setError("Could not get your location. Please select a serviceable area from the map.");
+        setError("Could not get your location. Please pick a point on the map.");
         setIsLocating(false);
       },
       { enableHighAccuracy: true, timeout: 15000 }
@@ -99,21 +150,25 @@ function LocationPickerContent() {
   };
 
   const handleConfirm = async () => {
-    if (!selectedArea) return;
-    await updateLocation(selectedArea.id);
+    if (!selected) return;
+    await updateLocation(selected.cityId, selected.areaName, selected.lat, selected.lng);
+
     if (mode === "register") {
-      localStorage.setItem("register_area_id", selectedArea.id);
+      localStorage.setItem("register_area_id", selected.cityId);
+      localStorage.setItem("register_area_name", `${selected.areaName}, ${selected.cityName}`);
+      localStorage.setItem("register_area_lat", String(selected.lat));
+      localStorage.setItem("register_area_lng", String(selected.lng));
     }
     router.push(redirectTo);
   };
 
-  const filteredAreas = allAreas.filter(a => a.name.toLowerCase().includes(searchQuery.toLowerCase()));
-
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin h-8 w-8 text-forest-600" /></div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="animate-spin h-8 w-8 text-forest-600" />
+      </div>
+    );
   }
-
-  const selectedCity = selectedArea ? allZones.find(z => z.id === selectedArea.parent_city_id) : null;
 
   return (
     <div className="min-h-screen bg-neutral-50">
@@ -121,20 +176,25 @@ function LocationPickerContent() {
         <button onClick={() => router.back()} className="p-2 hover:bg-neutral-100 rounded-full">
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <h1 className="text-lg font-bold text-forest-700">Choose Your Area</h1>
+        <h1 className="text-lg font-bold text-forest-700">Choose Delivery Location</h1>
       </div>
 
       <div className="max-w-4xl mx-auto p-4 space-y-4">
-        <div className="rounded-xl overflow-hidden border border-neutral-200 h-96">
+        <div className="rounded-xl overflow-hidden border border-neutral-200 h-[500px]">
           <MapView
             zones={allZones}
             areas={allAreas}
             cityCoords={CITY_COORDS}
-            onSelectArea={handleSelectArea}
-            selectedAreaId={selectedArea?.id}
+            onSelectArea={handleSelectSeededArea}
+            onPickPoint={handlePickPoint}
+            pickedPoint={selected ? { lat: selected.lat, lng: selected.lng } : null}
             userLoc={userLoc}
           />
         </div>
+
+        <p className="text-xs text-neutral-500 text-center">
+          Click anywhere inside the green circles to select your exact area — or click a city marker / use GPS.
+        </p>
 
         <button
           onClick={handleUseLocation}
@@ -152,90 +212,35 @@ function LocationPickerContent() {
           </div>
         )}
 
-        <div className="bg-white rounded-xl border border-neutral-200 p-4">
-          <h3 className="font-bold mb-2 text-neutral-900">Search Area</h3>
-          <div className="relative mb-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-            <input
-              type="text"
-              placeholder="Type area name (e.g. Baner, Dadar, Vashi)"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-lg border border-neutral-300 py-2 pl-9 pr-4 focus:border-forest-500 outline-none"
-            />
-          </div>
-
-          {searchQuery && (
-            <div className="space-y-1 max-h-60 overflow-y-auto mb-4">
-              {filteredAreas.length === 0 ? (
-                <p className="text-sm text-neutral-500 text-center py-3">No matching areas.</p>
-              ) : (
-                filteredAreas.map((area) => {
-                  const city = getCity(area.id);
-                  return (
-                    <button
-                      key={area.id}
-                      onClick={() => handleSelectArea(area)}
-                      className={`w-full p-3 rounded-lg border-2 text-left transition ${
-                        selectedArea?.id === area.id ? "border-forest-600 bg-forest-50" : "border-neutral-200 hover:border-neutral-300"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold flex items-center gap-2">
-                          <MapPin className="h-4 w-4" /> {area.name}
-                        </span>
-                        <span className="text-xs text-neutral-500">{city?.zone_name}</span>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
+        {selected && (
+          <div className="bg-forest-50 border border-forest-200 rounded-lg p-4 flex items-start gap-3">
+            <MapPin className="h-5 w-5 text-forest-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-xs font-bold text-neutral-500 uppercase">Selected Location</p>
+              <p className="text-base font-bold text-forest-800">
+                {selected.areaName}, {selected.cityName}
+              </p>
+              <p className="text-xs text-neutral-500 mt-1">
+                {selected.lat.toFixed(4)}, {selected.lng.toFixed(4)}
+              </p>
             </div>
-          )}
-
-          <h3 className="font-bold mb-2 text-neutral-900 border-t pt-4">Or browse by city</h3>
-          <div className="space-y-2">
-            {allZones.map((city) => {
-              const cityAreas = allAreas.filter(a => a.parent_city_id === city.id);
-              const isOpen = openCity === city.id;
-              return (
-                <div key={city.id} className="border border-neutral-200 rounded-lg overflow-hidden">
-                  <button
-                    onClick={() => setOpenCity(isOpen ? null : city.id)}
-                    className="w-full p-3 flex items-center justify-between bg-neutral-50 hover:bg-neutral-100 font-bold text-neutral-900"
-                  >
-                    <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-forest-600" /> {city.zone_name}</span>
-                    <span className="text-xs text-neutral-500">{cityAreas.length} areas {isOpen ? "▲" : "▼"}</span>
-                  </button>
-                  {isOpen && (
-                    <div className="grid grid-cols-2 gap-2 p-3">
-                      {cityAreas.map((area) => (
-                        <button
-                          key={area.id}
-                          onClick={() => handleSelectArea(area)}
-                          className={`p-2 rounded-lg border text-left text-sm transition ${
-                            selectedArea?.id === area.id ? "border-forest-600 bg-forest-50 font-bold text-forest-800" : "border-neutral-200 hover:border-neutral-300"
-                          }`}
-                        >
-                          {area.name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
           </div>
-        </div>
+        )}
 
         <button
           onClick={handleConfirm}
-          disabled={!selectedArea}
+          disabled={!selected || isGeocoding}
           className={`w-full py-4 rounded-xl font-bold text-lg transition ${
-            selectedArea ? "bg-forest-600 text-white hover:bg-forest-700" : "bg-neutral-300 text-neutral-500 cursor-not-allowed"
+            selected && !isGeocoding
+              ? "bg-forest-600 text-white hover:bg-forest-700"
+              : "bg-neutral-300 text-neutral-500 cursor-not-allowed"
           }`}
         >
-          {selectedArea ? `Confirm - Deliver to ${selectedArea.name}, ${selectedCity?.zone_name}` : "Select an area"}
+          {isGeocoding
+            ? "Getting location details..."
+            : selected
+            ? `Confirm - Deliver to ${selected.areaName}, ${selected.cityName}`
+            : "Click on the map to select area"}
         </button>
       </div>
     </div>
@@ -244,7 +249,13 @@ function LocationPickerContent() {
 
 export default function LocationPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin h-8 w-8 text-forest-600" /></div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <Loader2 className="animate-spin h-8 w-8 text-forest-600" />
+        </div>
+      }
+    >
       <LocationPickerContent />
     </Suspense>
   );

@@ -12,8 +12,10 @@ export default function RegisterForm() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [areaId, setAreaId] = useState("");
+  const [cityId, setCityId] = useState("");
   const [areaLabel, setAreaLabel] = useState("");
+  const [areaLat, setAreaLat] = useState(0);
+  const [areaLng, setAreaLng] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -22,27 +24,19 @@ export default function RegisterForm() {
   const router = useRouter();
   const supabase = createClient();
 
-  // Map page se select kiya area load karo
   useEffect(() => {
-    const loadSavedArea = async () => {
-      const savedAreaId = localStorage.getItem("register_area_id");
-      if (!savedAreaId) return;
+    const savedCityId = localStorage.getItem("register_area_id");
+    const savedName = localStorage.getItem("register_area_name");
+    const savedLat = localStorage.getItem("register_area_lat");
+    const savedLng = localStorage.getItem("register_area_lng");
 
-      setAreaId(savedAreaId);
-
-      const { data } = await supabase
-        .from("delivery_areas")
-        .select("id, name, delivery_zones ( zone_name )")
-        .eq("id", savedAreaId)
-        .single();
-
-      if (data) {
-        const cityName = (data.delivery_zones as any)?.zone_name;
-        setAreaLabel(cityName ? `${data.name}, ${cityName}` : data.name);
-      }
-    };
-    loadSavedArea();
-  }, [supabase]);
+    if (savedCityId && savedName) {
+      setCityId(savedCityId);
+      setAreaLabel(savedName);
+      setAreaLat(Number(savedLat || 0));
+      setAreaLng(Number(savedLng || 0));
+    }
+  }, []);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,7 +50,7 @@ export default function RegisterForm() {
       return;
     }
 
-    if (!areaId) {
+    if (!cityId) {
       setError("Please select your delivery area on the map first.");
       setLoading(false);
       return;
@@ -77,24 +71,23 @@ export default function RegisterForm() {
     }
 
     if (authData.user) {
-      // Parent city ka id nikalo (pricing ke liye)
-      const { data: areaRow } = await supabase
-        .from("delivery_areas")
-        .select("parent_city_id")
-        .eq("id", areaId)
-        .single();
+      await supabase
+        .from("profiles")
+        .update({
+          delivery_zone_id: cityId,
+          delivery_area_name: areaLabel,
+          delivery_area_lat: areaLat,
+          delivery_area_lng: areaLng,
+        })
+        .eq("id", authData.user.id);
 
-      if (areaRow) {
-        await supabase
-          .from("profiles")
-          .update({
-            delivery_area_id: areaId,
-            delivery_zone_id: areaRow.parent_city_id,
-          })
-          .eq("id", authData.user.id);
-      }
+      [
+        "register_area_id",
+        "register_area_name",
+        "register_area_lat",
+        "register_area_lng",
+      ].forEach((k) => localStorage.removeItem(k));
 
-      localStorage.removeItem("register_area_id");
       setSuccess("Account created successfully! Redirecting to login...");
       setTimeout(() => router.push("/auth/login"), 2000);
     }
@@ -138,7 +131,6 @@ export default function RegisterForm() {
           </div>
         </div>
 
-        {/* MAP-BASED AREA PICKER */}
         <div>
           <label className="block text-sm font-medium text-neutral-700 mb-1">Delivery Area *</label>
           <button
@@ -150,12 +142,12 @@ export default function RegisterForm() {
           >
             <MapPin className={`h-5 w-5 shrink-0 ${areaLabel ? "text-forest-600" : "text-neutral-400"}`} />
             <span className={`flex-1 truncate ${areaLabel ? "text-forest-800 font-bold" : "text-neutral-400"}`}>
-              {areaLabel || "Select area on map..."}
+              {areaLabel || "Click on map to select area..."}
             </span>
             {areaLabel && <Check className="h-5 w-5 text-forest-600 shrink-0" />}
           </button>
           <p className="text-xs text-neutral-500 mt-1">
-            We currently serve Mumbai, Pune, Kolhapur, Nashik, Surat, and Vadodara.
+            We deliver to Mumbai, Pune, Kolhapur, Nashik, Surat, and Vadodara — pick any point on the map.
           </p>
         </div>
 
