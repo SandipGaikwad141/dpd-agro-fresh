@@ -57,13 +57,12 @@ export default function Footer() {
           </div>
 
           {/* Column 2: Categories */}
+                    {/* Column 2: Categories */}
           <div>
-            <h3 className="text-sm font-bold text-white tracking-widest uppercase mb-6">Categories</h3>
+            <h3 className="text-sm font-bold text-white tracking-widest uppercase mb-6">Shop</h3>
             <ul className="space-y-3">
               <li><Link href="/products?category=exotic-vegetables" className="text-sm text-neutral-400 hover:text-white transition">Exotic Vegetables</Link></li>
-              <li><Link href="/products?category=fresh-indian-vegetables" className="text-sm text-neutral-400 hover:text-white transition">Wholesale Vegetables</Link></li>
-              <li><Link href="/products?category=domestic-fruits" className="text-sm text-neutral-400 hover:text-white transition">Domestic Fruits</Link></li>
-              <li><Link href="/products?category=pulses-kad-dhanya" className="text-sm text-neutral-400 hover:text-white transition">Pulses & Grains</Link></li>
+              <li><Link href="/products" className="text-sm text-neutral-400 hover:text-white transition">All Products</Link></li>
             </ul>
           </div>
 
