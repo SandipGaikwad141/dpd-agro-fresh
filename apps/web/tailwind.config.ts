@@ -1,5 +1,5 @@
 import type { Config } from "tailwindcss";
-import { colors, spacing } from "@dpd/design-tokens";
+import { colors, shadows } from "@dpd/design-tokens";
 
 const config: Config = {
   content: [
@@ -12,13 +12,33 @@ const config: Config = {
       colors: {
         forest: colors.forest,
         leaf: colors.leaf,
-        gold: colors.gold,
+        lime: colors.lime,
+        cream: colors.cream,
         "warm-white": colors.warmWhite,
+        terracotta: colors.terracotta,
+        ink: colors.ink,
+        muted: colors.muted,
+        hairline: colors.hairline,
+        gold: colors.gold,
         neutral: colors.neutral,
       },
-      spacing: Object.fromEntries(
-        Object.entries(spacing).map(([key, value]) => [key, `${value}px`])
-      ),
+      fontFamily: {
+        sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
+        display: ["var(--font-fraunces)", "Fraunces", "Georgia", "serif"],
+      },
+      boxShadow: {
+        card: shadows.card,
+        "card-hover": shadows.cardHover,
+      },
+      keyframes: {
+        fadeUp: {
+          "0%": { opacity: "0", transform: "translateY(16px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+      },
+      animation: {
+        "fade-up": "fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both",
+      },
     },
   },
   plugins: [],

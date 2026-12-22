@@ -1,22 +1,36 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronRight, Loader2, MessageCircle, Banknote, Building2, ShieldCheck } from "lucide-react";
+import {
+  AlertCircle,
+  Banknote,
+  Building2,
+  Check,
+  ChevronRight,
+  Copy,
+  Loader2,
+  MapPin,
+  MessageCircle,
+  ShieldCheck,
+} from "lucide-react";
 import { useLocation } from "@/lib/LocationContext";
+
+const FALLBACK_IMAGE =
+  "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&q=80&w=400";
 
 function CheckoutContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const { currentZone, currentArea } = useLocation();
 
   const productSlug = searchParams.get("product");
   const quantity = searchParams.get("qty");
-  const address = searchParams.get("address");
+  const address = searchParams.get("address") || "";
 
   const [product, setProduct] = useState<any>(null);
   const [settings, setSettings] = useState<any>(null);
@@ -24,6 +38,8 @@ function CheckoutContent() {
   const [loading, setLoading] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "BANK">("COD");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -32,15 +48,21 @@ function CheckoutContent() {
         return;
       }
 
-      const { data: prodData } = await supabase
-        .from("products")
-        .select("*, categories(name)")
-        .eq("slug", productSlug)
-        .single();
-      if (prodData) setProduct(prodData);
+      const [prodRes, settingsRes] = await Promise.all([
+        supabase
+          .from("products")
+          .select("*, categories(name)")
+          .eq("slug", productSlug)
+          .single(),
+        supabase.from("business_settings").select("*").limit(1).single(),
+      ]);
 
-      // Pricing lookup parent city (currentZone) se hogi
-      let calculatedPrice = prodData?.price || 0;
+      const prodData = prodRes.data;
+      if (prodData) setProduct(prodData);
+      if (settingsRes.data) setSettings(settingsRes.data);
+
+      // Pricing lookup always uses parent city (currentZone)
+      let calculatedPrice = Number(prodData?.price || 0);
       if (prodData?.id && currentZone?.id) {
         const { data: locPrice } = await supabase
           .from("product_location_prices")
@@ -48,28 +70,34 @@ function CheckoutContent() {
           .eq("product_id", prodData.id)
           .eq("zone_id", currentZone.id)
           .single();
-        if (locPrice) calculatedPrice = locPrice.price;
-        else if (currentZone?.extra_rate_per_kg) {
-          calculatedPrice = calculatedPrice + currentZone.extra_rate_per_kg;
+
+        if (locPrice && locPrice.price !== null && locPrice.price !== undefined) {
+          calculatedPrice = Number(locPrice.price);
+        } else if (currentZone?.extra_rate_per_kg) {
+          calculatedPrice = calculatedPrice + Number(currentZone.extra_rate_per_kg);
         }
       }
       setFinalPricePerKg(calculatedPrice);
-
-      const { data: settingsData } = await supabase
-        .from("business_settings")
-        .select("*")
-        .limit(1)
-        .single();
-      if (settingsData) setSettings(settingsData);
-
       setLoading(false);
     };
+
     fetchData();
-  }, [productSlug, currentZone?.id, supabase]);
+  }, [productSlug, currentZone?.id, currentZone?.extra_rate_per_kg, supabase]);
+
+  const handleCopy = async (label: string, value: string) => {
+    if (!value || value === "Not set") return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(label);
+      setTimeout(() => setCopiedField(null), 1800);
+    } catch {
+      // Clipboard API may be blocked in non-HTTPS contexts
+    }
+  };
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="min-h-screen bg-cream flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-forest-600" />
       </div>
     );
@@ -77,35 +105,70 @@ function CheckoutContent() {
 
   if (!currentZone) {
     return (
-      <div className="p-10 text-center text-red-500">
-        Please select a delivery location from the top menu.
-        <Link href="/location" className="underline block mt-2">Select Location</Link>
+      <div className="min-h-screen bg-cream px-4 py-24">
+        <div className="mx-auto max-w-md rounded-3xl border border-hairline bg-white p-10 text-center shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta-50 text-terracotta">
+            <MapPin className="h-6 w-6" />
+          </div>
+          <h1 className="mt-4 font-display text-2xl font-semibold text-forest-900">
+            Select delivery city
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            Choose a serviceable location so we can apply the right wholesale city rate.
+          </p>
+          <Link
+            href="/location"
+            className="mt-6 inline-flex rounded-full bg-forest-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-forest-900"
+          >
+            Choose Location
+          </Link>
+        </div>
       </div>
     );
   }
 
   if (!product || !quantity) {
     return (
-      <div className="p-10 text-center text-red-500">
-        Invalid Checkout Data.
-        <Link href="/products" className="underline block mt-2">Go back</Link>
+      <div className="min-h-screen bg-cream px-4 py-24">
+        <div className="mx-auto max-w-md rounded-3xl border border-hairline bg-white p-10 text-center shadow-sm">
+          <h1 className="font-display text-2xl font-semibold text-forest-900">
+            Invalid checkout details
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            Please select a product and enter your wholesale quantity first.
+          </p>
+          <Link
+            href="/products"
+            className="mt-6 inline-flex rounded-full bg-forest-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-forest-900"
+          >
+            Browse Catalogue
+          </Link>
+        </div>
       </div>
     );
   }
 
   const parsedQty = Number(quantity);
+  const unit = product.unit || "kg";
   const totalAmount = parsedQty * finalPricePerKg;
-
   const deliveryLabel = currentArea
     ? `${currentArea.name}, ${currentZone.zone_name}`
     : currentZone.zone_name;
 
   const handleConfirmOrder = async () => {
     setIsSubmitting(true);
+    setSubmitError(null);
 
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
-      router.push("/auth/login");
+      router.push(
+        `/auth/login?redirect=${encodeURIComponent(
+          `/checkout?product=${product.slug}&qty=${parsedQty}&address=${encodeURIComponent(address)}&zone=${currentZone.id}`
+        )}`
+      );
       return;
     }
 
@@ -125,7 +188,7 @@ function CheckoutContent() {
       .single();
 
     if (error) {
-      alert("Failed to place order: " + error.message);
+      setSubmitError("Failed to place order: " + error.message);
       setIsSubmitting(false);
       return;
     }
@@ -140,140 +203,299 @@ function CheckoutContent() {
 
     const shortId = order.id.split("-")[0].toUpperCase();
     const adminWhatsApp =
-      settings?.whatsapp_number || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999";
+      settings?.whatsapp_number ||
+      process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
+      "919999999999";
 
-    let waMsg = "";
-    if (paymentMethod === "COD") {
-      waMsg = `*NEW CASH ON DELIVERY ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Cash on Delivery\n*Amount:* ₹${totalAmount.toLocaleString()}\n*Item:* ${product.name} (${parsedQty} ${product.unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${fullLocation}\n\n_Hello DPD Agro Enterprises, I have placed a Cash on Delivery order. Please confirm my order and delivery._`;
-    } else {
-      waMsg = `*NEW BANK TRANSFER ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Bank Transfer\n*Amount:* ₹${totalAmount.toLocaleString()}\n*Item:* ${product.name} (${parsedQty} ${product.unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${fullLocation}\n\n_Hello DPD Agro Enterprises, I have placed an order and will transfer the amount to your bank account. Please share/confirm bank details and I will send the payment screenshot._`;
-    }
+    const waMsg =
+      paymentMethod === "COD"
+        ? `*NEW CASH ON DELIVERY ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Cash on Delivery\n*Amount:* ₹${totalAmount.toLocaleString("en-IN")}\n*Item:* ${product.name} (${parsedQty} ${unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${fullLocation}\n\n_Hello DPD Agro Enterprises, I have placed a Cash on Delivery order. Please confirm my order and delivery._`
+        : `*NEW BANK TRANSFER ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Bank Transfer\n*Amount:* ₹${totalAmount.toLocaleString("en-IN")}\n*Item:* ${product.name} (${parsedQty} ${unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${fullLocation}\n\n_Hello DPD Agro Enterprises, I have placed an order and will transfer the amount to your bank account. Please share/confirm bank details and I will send the payment screenshot._`;
 
-    window.open(`https://wa.me/${adminWhatsApp}?text=${encodeURIComponent(waMsg)}`, "_blank");
+    window.open(
+      `https://wa.me/${adminWhatsApp}?text=${encodeURIComponent(waMsg)}`,
+      "_blank"
+    );
 
     router.push("/account");
     setIsSubmitting(false);
   };
 
+  const bankRows = [
+    { label: "Bank Name", value: settings?.bank_name || "Not set" },
+    { label: "Account Number", value: settings?.account_number || "Not set" },
+    { label: "IFSC Code", value: settings?.ifsc_code || "Not set" },
+  ];
+
   return (
-    <div className="bg-neutral-50 min-h-screen py-12">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <nav className="flex items-center text-sm text-neutral-500 mb-8">
-          <Link href="/products" className="hover:text-forest-600">Products</Link>
-          <ChevronRight className="h-4 w-4 mx-2" />
-          <span className="text-neutral-900 font-medium">Checkout</span>
+    <div className="min-h-screen bg-cream py-10 sm:py-14">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        {/* Breadcrumbs */}
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-8 flex items-center gap-1.5 text-xs font-medium text-muted"
+        >
+          <Link href="/products" className="transition hover:text-forest-900">
+            Products
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5 text-neutral-300" />
+          <Link
+            href={`/products/${product.slug}`}
+            className="transition hover:text-forest-900 truncate max-w-[160px]"
+          >
+            {product.name}
+          </Link>
+          <ChevronRight className="h-3.5 w-3.5 text-neutral-300" />
+          <span className="font-semibold text-forest-900">Checkout</span>
         </nav>
 
-        <div className="bg-white rounded-3xl shadow-xl border border-neutral-200 overflow-hidden flex flex-col md:flex-row">
-          {/* LEFT: Order Summary */}
-          <div className="md:w-2/5 bg-neutral-50 p-8 border-r border-neutral-200">
-            <h2 className="text-xl font-bold text-neutral-900 mb-6">Order Summary</h2>
+        <div className="mb-8">
+          <span className="text-micro font-semibold text-leaf-600">
+            Confirm Wholesale Order
+          </span>
+          <h1 className="mt-1.5 font-display text-3xl font-semibold text-forest-900 sm:text-4xl">
+            Checkout
+          </h1>
+        </div>
 
-            <div className="flex gap-4 mb-6">
-              <div className="w-20 h-20 relative bg-white rounded-lg border border-neutral-200 p-1 shrink-0">
-                <Image src={product.image_url} alt={product.name} fill className="object-contain p-1" />
-              </div>
-              <div>
-                <h3 className="font-bold text-neutral-900">{product.name}</h3>
-                <p className="text-sm text-neutral-500">{parsedQty} {product.unit}</p>
-                <p className="text-xs text-forest-600 font-medium mt-1">
-                  {(product.categories as any)?.name}
-                </p>
-              </div>
-            </div>
+        {/* Two-Column Layout */}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          {/* Left: Order Summary */}
+          <div className="lg:col-span-5">
+            <div className="rounded-3xl border border-hairline bg-white p-6 shadow-sm sm:p-7">
+              <h2 className="font-display text-xl font-semibold text-forest-900 mb-5">
+                Order Summary
+              </h2>
 
-            <div className="space-y-3 text-sm border-t border-neutral-200 pt-4">
-              <div className="flex justify-between text-neutral-600">
-                <span>Delivering to:</span>
-                <span className="font-semibold text-right max-w-[180px] truncate">{deliveryLabel}</span>
+              <div className="flex items-center gap-4 pb-5 border-b border-hairline">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-hairline bg-gradient-to-br from-[#F7F5F0] to-[#EAE7DF] p-2">
+                  <Image
+                    src={product.image_url || FALLBACK_IMAGE}
+                    alt={product.name}
+                    fill
+                    className="object-contain p-1.5"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-leaf-600">
+                    {(product.categories as any)?.name || "Exotic Vegetables"}
+                  </span>
+                  <h3 className="font-display text-lg font-semibold text-forest-900 leading-snug line-clamp-2">
+                    {product.name}
+                  </h3>
+                  <p className="mt-0.5 text-xs font-semibold text-muted">
+                    Quantity: {parsedQty} {unit}
+                  </p>
+                </div>
               </div>
-              <div className="flex justify-between text-neutral-600">
-                <span>Address:</span>
-                <span className="font-semibold text-right max-w-[150px] truncate">{address}</span>
-              </div>
-              <div className="flex justify-between text-neutral-600">
-                <span>Rate for {currentZone.zone_name}:</span>
-                <span className="font-bold text-forest-700">₹{finalPricePerKg} / {product.unit}</span>
-              </div>
-              <div className="flex justify-between border-t border-neutral-200 pt-3 mt-3">
-                <span className="font-bold text-neutral-900 text-base">Total Amount:</span>
-                <span className="font-extrabold text-forest-700 text-xl">₹{totalAmount.toLocaleString()}</span>
+
+              <div className="space-y-3.5 pt-5 text-sm">
+                <div className="flex items-start justify-between gap-4">
+                  <span className="text-muted shrink-0">Delivering to</span>
+                  <span className="font-semibold text-ink text-right">
+                    {deliveryLabel}
+                  </span>
+                </div>
+                {address && (
+                  <div className="flex items-start justify-between gap-4">
+                    <span className="text-muted shrink-0">Address</span>
+                    <span className="font-medium text-ink text-right leading-snug">
+                      {address}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted">
+                    Rate ({currentZone.zone_name})
+                  </span>
+                  <span className="font-semibold text-forest-900">
+                    ₹{finalPricePerKg.toLocaleString("en-IN")} / {unit}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-t border-hairline pt-4 mt-4">
+                  <span className="font-semibold text-forest-900">
+                    Total Amount
+                  </span>
+                  <span className="font-display text-2xl font-semibold text-terracotta">
+                    ₹{totalAmount.toLocaleString("en-IN")}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* RIGHT: Payment Method (Bank Transfer + COD) */}
-          <div className="md:w-3/5 p-8 flex flex-col justify-center">
-            <h2 className="text-xl font-bold text-neutral-900 mb-6">Select Payment Method</h2>
-
-            <div className="flex gap-4 mb-6">
-              <button
-                onClick={() => setPaymentMethod("COD")}
-                className={`flex-1 p-4 rounded-xl border-2 transition text-center ${
-                  paymentMethod === "COD" ? "border-forest-600 bg-forest-50" : "border-neutral-200"
-                }`}
-              >
-                <Banknote
-                  className={`h-6 w-6 mx-auto mb-2 ${
-                    paymentMethod === "COD" ? "text-forest-700" : "text-neutral-400"
-                  }`}
-                />
-                <span className="font-bold text-neutral-900 block">Cash on Delivery</span>
-                <span className="text-xs text-neutral-500">Pay cash at delivery</span>
-              </button>
-
-              <button
-                onClick={() => setPaymentMethod("BANK")}
-                className={`flex-1 p-4 rounded-xl border-2 transition text-center ${
-                  paymentMethod === "BANK" ? "border-forest-600 bg-forest-50" : "border-neutral-200"
-                }`}
-              >
-                <Building2
-                  className={`h-6 w-6 mx-auto mb-2 ${
-                    paymentMethod === "BANK" ? "text-forest-700" : "text-neutral-400"
-                  }`}
-                />
-                <span className="font-bold text-neutral-900 block">Bank Transfer</span>
-                <span className="text-xs text-neutral-500">NEFT / IMPS</span>
-              </button>
-            </div>
-
-            {paymentMethod === "BANK" && (
-              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-6 mb-6">
-                <h3 className="font-bold text-neutral-900 mb-4">Bank Transfer Details</h3>
-                <div className="bg-white p-4 rounded-lg border border-neutral-200 space-y-2 text-sm">
-                  <p><strong>Bank:</strong> {settings?.bank_name || "Not set"}</p>
-                  <p><strong>A/C No:</strong> {settings?.account_number || "Not set"}</p>
-                  <p><strong>IFSC:</strong> {settings?.ifsc_code || "Not set"}</p>
-                  <p>
-                    <strong>Amount:</strong>{" "}
-                    <span className="font-bold text-forest-700">₹{totalAmount.toLocaleString()}</span>
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200 mb-6 flex items-start gap-3">
-              <ShieldCheck className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-800 font-medium">
-                {paymentMethod === "COD"
-                  ? "Clicking the button below will save your order and take you to WhatsApp to directly chat with our team and confirm your delivery."
-                  : "After transferring the amount to the bank details above, click the button below. Your order will be saved and you will be taken to WhatsApp to send the payment screenshot."}
+          {/* Right: Payment Panel (COD + Bank Transfer ONLY) */}
+          <div className="lg:col-span-7">
+            <div className="rounded-3xl border border-hairline bg-white p-6 shadow-sm sm:p-8">
+              <h2 className="font-display text-xl font-semibold text-forest-900">
+                Select Payment Method
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Choose Cash on Delivery or direct Bank Transfer (NEFT / IMPS).
               </p>
-            </div>
 
-            <button
-              onClick={handleConfirmOrder}
-              disabled={isSubmitting}
-              className="w-full py-4 rounded-xl bg-forest-600 text-white font-bold text-lg hover:bg-forest-700 transition shadow-lg flex items-center justify-center gap-2"
-            >
-              {isSubmitting ? (
-                <Loader2 className="h-6 w-6 animate-spin" />
-              ) : (
-                <MessageCircle className="h-6 w-6" />
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("COD")}
+                  className={`flex flex-col items-start rounded-2xl border-2 p-5 text-left transition-all ${
+                    paymentMethod === "COD"
+                      ? "border-forest-600 bg-forest-50 shadow-sm"
+                      : "border-hairline bg-cream/50 hover:border-forest-200"
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between mb-3">
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                        paymentMethod === "COD"
+                          ? "bg-forest-900 text-lime"
+                          : "bg-white border border-hairline text-muted"
+                      }`}
+                    >
+                      <Banknote className="h-5 w-5" />
+                    </span>
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border ${
+                        paymentMethod === "COD"
+                          ? "border-forest-600 bg-forest-600 text-white"
+                          : "border-neutral-300 bg-white"
+                      }`}
+                    >
+                      {paymentMethod === "COD" && <Check className="h-3 w-3" />}
+                    </span>
+                  </div>
+                  <span className="font-semibold text-forest-900">
+                    Cash on Delivery
+                  </span>
+                  <span className="mt-0.5 text-xs text-muted">
+                    Pay cash when your wholesale lot arrives.
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("BANK")}
+                  className={`flex flex-col items-start rounded-2xl border-2 p-5 text-left transition-all ${
+                    paymentMethod === "BANK"
+                      ? "border-forest-600 bg-forest-50 shadow-sm"
+                      : "border-hairline bg-cream/50 hover:border-forest-200"
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between mb-3">
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                        paymentMethod === "BANK"
+                          ? "bg-forest-900 text-lime"
+                          : "bg-white border border-hairline text-muted"
+                      }`}
+                    >
+                      <Building2 className="h-5 w-5" />
+                    </span>
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border ${
+                        paymentMethod === "BANK"
+                          ? "border-forest-600 bg-forest-600 text-white"
+                          : "border-neutral-300 bg-white"
+                      }`}
+                    >
+                      {paymentMethod === "BANK" && <Check className="h-3 w-3" />}
+                    </span>
+                  </div>
+                  <span className="font-semibold text-forest-900">
+                    Bank Transfer
+                  </span>
+                  <span className="mt-0.5 text-xs text-muted">
+                    Pay directly via NEFT / IMPS transfer.
+                  </span>
+                </button>
+              </div>
+
+              {paymentMethod === "BANK" && (
+                <div className="mt-6 rounded-2xl border border-hairline bg-cream p-5">
+                  <h3 className="text-micro font-semibold text-forest-900 mb-3">
+                    Bank Transfer Details
+                  </h3>
+                  <div className="divide-y divide-hairline rounded-xl border border-hairline bg-white">
+                    {bankRows.map((row) => (
+                      <div
+                        key={row.label}
+                        className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                      >
+                        <div>
+                          <span className="block text-[11px] font-medium text-muted">
+                            {row.label}
+                          </span>
+                          <span className="font-semibold text-ink">
+                            {row.value}
+                          </span>
+                        </div>
+                        {row.value !== "Not set" && (
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(row.label, row.value)}
+                            className="inline-flex items-center gap-1 rounded-full border border-hairline bg-cream px-2.5 py-1 text-[11px] font-semibold text-forest-900 transition hover:bg-forest-50"
+                          >
+                            {copiedField === row.label ? (
+                              <>
+                                <Check className="h-3 w-3 text-leaf-600" />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                Copy
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-between px-4 py-3 text-sm bg-forest-50/60">
+                      <span className="font-medium text-forest-900">
+                        Amount to Transfer
+                      </span>
+                      <span className="font-display text-lg font-semibold text-terracotta">
+                        ₹{totalAmount.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               )}
-              {isSubmitting ? "Placing Order..." : "Place Order & Chat on WhatsApp"}
-            </button>
+
+              <div className="mt-6 flex items-start gap-3 rounded-2xl border border-forest-100 bg-forest-50 p-4">
+                <ShieldCheck className="h-5 w-5 text-forest-600 shrink-0 mt-0.5" />
+                <p className="text-xs leading-relaxed text-forest-900">
+                  {paymentMethod === "COD"
+                    ? "Clicking below saves your order and opens WhatsApp with your full order summary so our team can confirm delivery."
+                    : "Transfer the amount using the bank details above, then click below. Your order will be recorded as pending verification and WhatsApp will open so you can share your payment screenshot."}
+                </p>
+              </div>
+
+              {submitError && (
+                <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{submitError}</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={handleConfirmOrder}
+                disabled={isSubmitting}
+                className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-forest-600 px-6 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-forest-900 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {isSubmitting ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <MessageCircle className="h-5 w-5" />
+                )}
+                <span>
+                  {isSubmitting
+                    ? "Placing Order..."
+                    : "Place Order & Chat on WhatsApp"}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -285,7 +507,7 @@ export default function CheckoutPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen items-center justify-center">
+        <div className="min-h-screen bg-cream flex items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-forest-600" />
         </div>
       }
