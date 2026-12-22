@@ -3,6 +3,7 @@
 import { useState, Suspense } from "react";
 import dynamic from "next/dynamic";
 import { useLocation } from "@/lib/LocationContext";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
@@ -19,7 +20,7 @@ const MapView = dynamic(() => import("@/components/location/MapView"), {
     <div className="flex h-full items-center justify-center bg-cream">
       <div className="flex flex-col items-center gap-2">
         <Loader2 className="h-7 w-7 animate-spin text-forest-600" />
-        <span className="text-xs font-medium text-muted">Loading delivery map...</span>
+        <span className="text-xs font-medium text-muted">Loading map...</span>
       </div>
     </div>
   ),
@@ -62,6 +63,7 @@ function LocationPickerContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { updateLocation, allZones, allAreas, isLoading } = useLocation();
+  const { t } = useLanguage();
 
   const redirectTo = searchParams.get("redirect") || "/";
   const mode = searchParams.get("mode") || "";
@@ -86,13 +88,17 @@ function LocationPickerContent() {
     zoom?: number;
   } | null>(null);
 
-  const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+  const reverseGeocode = async (
+    lat: number,
+    lng: number,
+    fallbackName: string
+  ): Promise<string> => {
     try {
       const res = await fetch(
         `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=14&addressdetails=1`,
         { headers: { "User-Agent": "DPDAgroEnterprises/1.0" } }
       );
-      if (!res.ok) return "Selected Location";
+      if (!res.ok) return fallbackName;
       const data = await res.json();
       const addr = data.address || {};
       return (
@@ -103,10 +109,10 @@ function LocationPickerContent() {
         addr.city_district ||
         addr.city ||
         addr.county ||
-        "Selected Location"
+        fallbackName
       );
     } catch {
-      return "Selected Location";
+      return fallbackName;
     }
   };
 
@@ -126,14 +132,12 @@ function LocationPickerContent() {
     const city = findCityForPoint(lat, lng);
     if (!city) {
       setSelected(null);
-      setError(
-        "We don't deliver here yet — pick a point inside the green circles"
-      );
+      setError(t("locOutsideError"));
       setIsGeocoding(false);
       return;
     }
 
-    const areaName = await reverseGeocode(lat, lng);
+    const areaName = await reverseGeocode(lat, lng, city.zone_name);
     setSelected({
       cityId: city.id,
       cityName: city.zone_name,
@@ -144,11 +148,23 @@ function LocationPickerContent() {
     setIsGeocoding(false);
   };
 
-  const handleCityQuickSelect = (cityName: string) => {
+  const handleCitySelect = (cityName: string) => {
     const coords = CITY_COORDS[cityName];
     if (!coords) return;
+    setError(null);
     setFocusPoint({ lat: coords.lat, lng: coords.lng, zoom: 10 });
-    handlePickPoint(coords.lat, coords.lng);
+    const city = allZones.find((z) => z.zone_name === cityName);
+    if (city) {
+      setSelected({
+        cityId: city.id,
+        cityName: city.zone_name,
+        areaName: city.zone_name,
+        lat: coords.lat,
+        lng: coords.lng,
+      });
+    } else {
+      handlePickPoint(coords.lat, coords.lng);
+    }
   };
 
   const handleSelectSeededArea = (area: any) => {
@@ -167,7 +183,7 @@ function LocationPickerContent() {
 
   const handleUseLocation = () => {
     if (!navigator.geolocation) {
-      setError("Geolocation is not supported by your browser.");
+      setError(t("locGeoNotSupported"));
       return;
     }
     setIsLocating(true);
@@ -185,9 +201,7 @@ function LocationPickerContent() {
         );
       },
       () => {
-        setError(
-          "Could not get your location. Please pick a point inside the green circles on the map."
-        );
+        setError(t("locGeoFailed"));
         setIsLocating(false);
       },
       { enableHighAccuracy: true, timeout: 15000 }
@@ -226,58 +240,55 @@ function LocationPickerContent() {
   }
 
   return (
-    <div className="min-h-screen bg-cream py-8 sm:py-12">
+    <div className="min-h-screen bg-cream py-8 sm:py-10">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-6 flex items-start gap-3">
+        {/* Clean Header */}
+        <div className="mb-6 flex items-center gap-3">
           <button
             type="button"
             onClick={() => router.back()}
             aria-label="Go back"
-            className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-white text-forest-900 shadow-sm transition hover:border-forest-600/40 hover:bg-forest-50"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-white text-forest-900 shadow-sm transition hover:bg-forest-50"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div>
-            <span className="text-micro font-semibold text-leaf-600">
-              6 Serviceable Cities
-            </span>
-            <h1 className="mt-1 font-display text-3xl font-semibold text-forest-900 sm:text-4xl">
-              Choose Delivery Location
+            <h1 className="font-display text-2xl font-semibold text-forest-900 sm:text-3xl">
+              {t("locTitle")}
             </h1>
-            <p className="mt-1.5 text-sm text-muted">
-              Click anywhere inside the green circles to pin your exact delivery area. Wholesale pricing uses the parent city.
-            </p>
+            <p className="mt-0.5 text-sm text-muted">{t("locSubtitle")}</p>
           </div>
         </div>
 
-        {/* City Quick Jump Pills */}
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted mr-1">
-            Jump to city:
-          </span>
+        {/* Step 1: Clean 6-City Selector Grid */}
+        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {SERVICEABLE_CITIES.map((city) => {
             const isSelected = selected?.cityName === city;
             return (
               <button
                 key={city}
                 type="button"
-                onClick={() => handleCityQuickSelect(city)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                onClick={() => handleCitySelect(city)}
+                className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
                   isSelected
-                    ? "bg-forest-900 text-white shadow-sm"
-                    : "border border-hairline bg-white text-ink hover:border-forest-600/40 hover:bg-forest-50 hover:text-forest-900"
+                    ? "border-forest-900 bg-forest-900 text-lime shadow-sm"
+                    : "border-hairline bg-white text-forest-900 hover:border-forest-600/50 hover:bg-forest-50"
                 }`}
               >
-                {city}
+                <MapPin
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    isSelected ? "text-lime" : "text-leaf-600"
+                  }`}
+                />
+                <span>{city}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Map Card */}
-        <div className="overflow-hidden rounded-3xl border border-hairline bg-white p-2 shadow-sm">
-          <div className="relative h-[460px] w-full overflow-hidden rounded-2xl sm:h-[520px]">
+        {/* Step 2: Interactive Clear Map */}
+        <div className="overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm">
+          <div className="relative h-[440px] w-full sm:h-[500px]">
             <MapView
               zones={allZones}
               areas={allAreas}
@@ -288,91 +299,93 @@ function LocationPickerContent() {
                 selected ? { lat: selected.lat, lng: selected.lng } : null
               }
               userLoc={userLoc}
+              selectedCityName={selected?.cityName}
               focusPoint={focusPoint}
             />
           </div>
         </div>
 
-        {/* Controls Panel */}
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <button
-              type="button"
-              onClick={handleUseLocation}
-              disabled={isLocating}
-              className="flex h-full w-full items-center justify-center gap-2 rounded-2xl border border-hairline bg-white px-5 py-4 text-sm font-semibold text-forest-900 shadow-sm transition hover:border-forest-600/40 hover:bg-forest-50 disabled:opacity-60"
-            >
-              {isLocating ? (
-                <Loader2 className="h-4 w-4 animate-spin text-forest-600" />
-              ) : (
-                <LocateFixed className="h-4 w-4 text-forest-600" />
-              )}
-              <span>
-                {isLocating ? "Detecting location..." : "Use My Current Location"}
-              </span>
-            </button>
-          </div>
-
-          <div className="md:col-span-7">
-            <button
-              type="button"
-              onClick={handleConfirm}
-              disabled={!selected || isGeocoding || isSaving}
-              className={`flex h-full w-full items-center justify-center gap-2 rounded-2xl px-6 py-4 text-sm font-semibold transition sm:text-base ${
-                selected && !isGeocoding && !isSaving
-                  ? "bg-forest-600 text-white shadow-sm hover:bg-forest-900"
-                  : "cursor-not-allowed bg-neutral-200 text-neutral-500"
-              }`}
-            >
-              {isGeocoding || isSaving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : selected ? (
-                <CheckCircle2 className="h-4 w-4 text-lime" />
-              ) : (
-                <MapPin className="h-4 w-4" />
-              )}
-              <span className="truncate">
-                {isGeocoding
-                  ? "Finding area name..."
-                  : isSaving
-                  ? "Saving location..."
-                  : selected
-                  ? `Confirm — ${selected.areaName}, ${selected.cityName}`
-                  : "Pick a point inside a green circle"}
-              </span>
-            </button>
-          </div>
+        {/* Legend + Hint */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted px-1">
+          <span>{t("locMapHint")}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-leaf-500 inline-block" />
+            {t("locGreenLegend")}
+          </span>
         </div>
 
-        {/* Outside Service Area Error */}
+        {/* Error Message */}
         {error && (
-          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+          <div className="mt-4 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4">
             <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
             <p className="text-sm font-semibold text-red-800">{error}</p>
           </div>
         )}
 
-        {/* Selected Location Card */}
+        {/* Selected Location Summary */}
         {selected && !error && (
-          <div className="mt-4 flex items-start gap-3.5 rounded-2xl border border-forest-200 bg-forest-50 p-5">
+          <div className="mt-4 flex items-center gap-3.5 rounded-2xl border border-forest-200 bg-forest-50 p-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest-900 text-lime">
               <MapPin className="h-5 w-5" />
             </span>
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-forest-600">
-                Selected Delivery Point
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-forest-600">
+                {t("locSelectedLabel")}
               </p>
-              <p className="mt-0.5 font-display text-xl font-semibold text-forest-900">
-                {selected.areaName}, {selected.cityName}
+              <p className="text-base font-bold text-forest-900 truncate">
+                {selected.areaName === selected.cityName
+                  ? selected.cityName
+                  : `${selected.areaName}, ${selected.cityName}`}
               </p>
-              <p className="mt-0.5 text-xs text-muted">
-                Parent city for wholesale pricing:{" "}
-                <strong className="text-forest-900">{selected.cityName}</strong>{" "}
-                &middot; {selected.lat.toFixed(4)}, {selected.lng.toFixed(4)}
+              <p className="text-xs text-muted">
+                {t("locPricingParent")}: <strong className="text-forest-900">{selected.cityName}</strong>
               </p>
             </div>
           </div>
         )}
+
+        {/* Action Buttons */}
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={handleUseLocation}
+            disabled={isLocating}
+            className="flex items-center justify-center gap-2 rounded-xl border border-hairline bg-white px-5 py-3.5 text-sm font-semibold text-forest-900 shadow-sm transition hover:bg-forest-50 disabled:opacity-60"
+          >
+            {isLocating ? (
+              <Loader2 className="h-4 w-4 animate-spin text-forest-600" />
+            ) : (
+              <LocateFixed className="h-4 w-4 text-forest-600" />
+            )}
+            <span>{isLocating ? t("locDetecting") : t("locUseCurrent")}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleConfirm}
+            disabled={!selected || isGeocoding || isSaving}
+            className={`flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold transition ${
+              selected && !isGeocoding && !isSaving
+                ? "bg-forest-600 text-white shadow-sm hover:bg-forest-900"
+                : "cursor-not-allowed bg-neutral-200 text-neutral-500"
+            }`}
+          >
+            {isGeocoding || isSaving ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : selected ? (
+              <CheckCircle2 className="h-4 w-4 text-lime" />
+            ) : null}
+            <span className="truncate">
+              {isGeocoding
+                ? t("locFindingArea")
+                : isSaving
+                ? t("locSaving")
+                : selected
+                ? `${t("locConfirm")} — ${selected.areaName === selected.cityName ? selected.cityName : `${selected.areaName}, ${selected.cityName}`}`
+                : t("locPickPrompt")}
+            </span>
+          </button>
+        </div>
       </div>
     </div>
   );

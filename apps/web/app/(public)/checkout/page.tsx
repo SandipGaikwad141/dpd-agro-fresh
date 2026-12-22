@@ -18,15 +18,18 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useLocation } from "@/lib/LocationContext";
-
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&q=80&w=400";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import {
+  getLocalizedProductCopy,
+  getProductPrimaryImage,
+} from "@/lib/products/media";
 
 function CheckoutContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const { currentZone, currentArea } = useLocation();
+  const { language, t } = useLanguage();
 
   const productSlug = searchParams.get("product");
   const quantity = searchParams.get("qty");
@@ -51,7 +54,7 @@ function CheckoutContent() {
       const [prodRes, settingsRes] = await Promise.all([
         supabase
           .from("products")
-          .select("*, categories(name)")
+          .select("*, categories(name, slug)")
           .eq("slug", productSlug)
           .single(),
         supabase.from("business_settings").select("*").limit(1).single(),
@@ -61,7 +64,6 @@ function CheckoutContent() {
       if (prodData) setProduct(prodData);
       if (settingsRes.data) setSettings(settingsRes.data);
 
-      // Pricing lookup always uses parent city (currentZone)
       let calculatedPrice = Number(prodData?.price || 0);
       if (prodData?.id && currentZone?.id) {
         const { data: locPrice } = await supabase
@@ -91,7 +93,7 @@ function CheckoutContent() {
       setCopiedField(label);
       setTimeout(() => setCopiedField(null), 1800);
     } catch {
-      // Clipboard API may be blocked in non-HTTPS contexts
+      // Ignore clipboard failures
     }
   };
 
@@ -106,21 +108,16 @@ function CheckoutContent() {
   if (!currentZone) {
     return (
       <div className="min-h-screen bg-cream px-4 py-24">
-        <div className="mx-auto max-w-md rounded-3xl border border-hairline bg-white p-10 text-center shadow-sm">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta-50 text-terracotta">
-            <MapPin className="h-6 w-6" />
-          </div>
+        <div className="mx-auto max-w-md rounded-2xl border border-hairline bg-white p-10 text-center shadow-sm">
+          <MapPin className="mx-auto h-10 w-10 text-terracotta" />
           <h1 className="mt-4 font-display text-2xl font-semibold text-forest-900">
-            Select delivery city
+            {t("selectCity")}
           </h1>
-          <p className="mt-2 text-sm text-muted">
-            Choose a serviceable location so we can apply the right wholesale city rate.
-          </p>
           <Link
             href="/location"
-            className="mt-6 inline-flex rounded-full bg-forest-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-forest-900"
+            className="mt-6 inline-flex rounded-full bg-forest-600 px-6 py-3 text-sm font-semibold text-white"
           >
-            Choose Location
+            {t("selectLocationBtn")}
           </Link>
         </div>
       </div>
@@ -130,30 +127,29 @@ function CheckoutContent() {
   if (!product || !quantity) {
     return (
       <div className="min-h-screen bg-cream px-4 py-24">
-        <div className="mx-auto max-w-md rounded-3xl border border-hairline bg-white p-10 text-center shadow-sm">
+        <div className="mx-auto max-w-md rounded-2xl border border-hairline bg-white p-10 text-center shadow-sm">
           <h1 className="font-display text-2xl font-semibold text-forest-900">
-            Invalid checkout details
+            {t("productNotFound")}
           </h1>
-          <p className="mt-2 text-sm text-muted">
-            Please select a product and enter your wholesale quantity first.
-          </p>
           <Link
             href="/products"
-            className="mt-6 inline-flex rounded-full bg-forest-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-forest-900"
+            className="mt-6 inline-flex rounded-full bg-forest-600 px-6 py-3 text-sm font-semibold text-white"
           >
-            Browse Catalogue
+            {t("backToCatalogue")}
           </Link>
         </div>
       </div>
     );
   }
 
+  const localized = getLocalizedProductCopy(product, language);
   const parsedQty = Number(quantity);
   const unit = product.unit || "kg";
   const totalAmount = parsedQty * finalPricePerKg;
-  const deliveryLabel = currentArea
-    ? `${currentArea.name}, ${currentZone.zone_name}`
-    : currentZone.zone_name;
+  const deliveryLabel =
+    currentArea && currentArea.name !== currentZone.zone_name
+      ? `${currentArea.name}, ${currentZone.zone_name}`
+      : currentZone.zone_name;
 
   const handleConfirmOrder = async () => {
     setIsSubmitting(true);
@@ -166,13 +162,19 @@ function CheckoutContent() {
     if (!user) {
       router.push(
         `/auth/login?redirect=${encodeURIComponent(
-          `/checkout?product=${product.slug}&qty=${parsedQty}&address=${encodeURIComponent(address)}&zone=${currentZone.id}`
+          `/checkout?product=${product.slug}&qty=${parsedQty}&address=${encodeURIComponent(
+            address
+          )}&zone=${currentZone.id}`
         )}`
       );
       return;
     }
 
-    const fullLocation = `${currentArea ? currentArea.name + ", " : ""}${currentZone.zone_name} - ${address}`;
+    const fullLocation = `${
+      currentArea && currentArea.name !== currentZone.zone_name
+        ? currentArea.name + ", "
+        : ""
+    }${currentZone.zone_name} - ${address}`;
 
     const { data: order, error } = await supabase
       .from("orders")
@@ -222,91 +224,80 @@ function CheckoutContent() {
   };
 
   const bankRows = [
-    { label: "Bank Name", value: settings?.bank_name || "Not set" },
-    { label: "Account Number", value: settings?.account_number || "Not set" },
-    { label: "IFSC Code", value: settings?.ifsc_code || "Not set" },
+    { label: t("bankNameLabel"), value: settings?.bank_name || "Not set" },
+    { label: t("accountNumberLabel"), value: settings?.account_number || "Not set" },
+    { label: t("ifscLabel"), value: settings?.ifsc_code || "Not set" },
   ];
 
   return (
     <div className="min-h-screen bg-cream py-10 sm:py-14">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumbs */}
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-8 flex items-center gap-1.5 text-xs font-medium text-muted"
-        >
-          <Link href="/products" className="transition hover:text-forest-900">
-            Products
+        <nav className="mb-6 flex items-center gap-1.5 text-xs font-medium text-muted">
+          <Link href="/products" className="hover:text-forest-900">
+            {t("products")}
           </Link>
           <ChevronRight className="h-3.5 w-3.5 text-neutral-300" />
           <Link
             href={`/products/${product.slug}`}
-            className="transition hover:text-forest-900 truncate max-w-[160px]"
+            className="hover:text-forest-900 truncate max-w-[160px]"
           >
-            {product.name}
+            {localized.name}
           </Link>
           <ChevronRight className="h-3.5 w-3.5 text-neutral-300" />
-          <span className="font-semibold text-forest-900">Checkout</span>
+          <span className="font-semibold text-forest-900">
+            {t("checkoutTitle")}
+          </span>
         </nav>
 
-        <div className="mb-8">
-          <span className="text-micro font-semibold text-leaf-600">
-            Confirm Wholesale Order
-          </span>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-forest-900 sm:text-4xl">
-            Checkout
-          </h1>
-        </div>
+        <h1 className="mb-8 font-display text-3xl font-semibold text-forest-900 sm:text-4xl">
+          {t("checkoutTitle")}
+        </h1>
 
-        {/* Two-Column Layout */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left: Order Summary */}
+          {/* Left: Summary */}
           <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-hairline bg-white p-6 shadow-sm sm:p-7">
+            <div className="rounded-2xl border border-hairline bg-white p-6 shadow-sm">
               <h2 className="font-display text-xl font-semibold text-forest-900 mb-5">
-                Order Summary
+                {t("orderSummary")}
               </h2>
 
               <div className="flex items-center gap-4 pb-5 border-b border-hairline">
-                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-hairline bg-gradient-to-br from-[#F7F5F0] to-[#EAE7DF] p-2">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F5F2EB]">
                   <Image
-                    src={product.image_url || FALLBACK_IMAGE}
-                    alt={product.name}
+                    src={getProductPrimaryImage(product)}
+                    alt={localized.name}
                     fill
-                    className="object-contain p-1.5"
+                    className="object-cover"
                   />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-leaf-600">
-                    {(product.categories as any)?.name || "Exotic Vegetables"}
-                  </span>
-                  <h3 className="font-display text-lg font-semibold text-forest-900 leading-snug line-clamp-2">
-                    {product.name}
+                  <h3 className="font-display text-lg font-semibold text-forest-900 leading-snug">
+                    {localized.name}
                   </h3>
                   <p className="mt-0.5 text-xs font-semibold text-muted">
-                    Quantity: {parsedQty} {unit}
+                    {t("quantityLabel")}: {parsedQty} {unit}
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-3.5 pt-5 text-sm">
+              <div className="space-y-3 pt-5 text-sm">
                 <div className="flex items-start justify-between gap-4">
-                  <span className="text-muted shrink-0">Delivering to</span>
+                  <span className="text-muted shrink-0">{t("deliveringTo")}</span>
                   <span className="font-semibold text-ink text-right">
                     {deliveryLabel}
                   </span>
                 </div>
                 {address && (
                   <div className="flex items-start justify-between gap-4">
-                    <span className="text-muted shrink-0">Address</span>
-                    <span className="font-medium text-ink text-right leading-snug">
+                    <span className="text-muted shrink-0">{t("addressShort")}</span>
+                    <span className="font-medium text-ink text-right">
                       {address}
                     </span>
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-muted">
-                    Rate ({currentZone.zone_name})
+                    {t("rateFor")} {currentZone.zone_name}
                   </span>
                   <span className="font-semibold text-forest-900">
                     ₹{finalPricePerKg.toLocaleString("en-IN")} / {unit}
@@ -314,7 +305,7 @@ function CheckoutContent() {
                 </div>
                 <div className="flex items-center justify-between border-t border-hairline pt-4 mt-4">
                   <span className="font-semibold text-forest-900">
-                    Total Amount
+                    {t("totalAmount")}
                   </span>
                   <span className="font-display text-2xl font-semibold text-terracotta">
                     ₹{totalAmount.toLocaleString("en-IN")}
@@ -324,105 +315,83 @@ function CheckoutContent() {
             </div>
           </div>
 
-          {/* Right: Payment Panel (COD + Bank Transfer ONLY) */}
+          {/* Right: Payment */}
           <div className="lg:col-span-7">
-            <div className="rounded-3xl border border-hairline bg-white p-6 shadow-sm sm:p-8">
+            <div className="rounded-2xl border border-hairline bg-white p-6 shadow-sm sm:p-7">
               <h2 className="font-display text-xl font-semibold text-forest-900">
-                Select Payment Method
+                {t("selectPayment")}
               </h2>
-              <p className="mt-1 text-sm text-muted">
-                Choose Cash on Delivery or direct Bank Transfer (NEFT / IMPS).
-              </p>
+              <p className="mt-1 text-sm text-muted">{t("selectPaymentSub")}</p>
 
-              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("COD")}
-                  className={`flex flex-col items-start rounded-2xl border-2 p-5 text-left transition-all ${
+                  className={`flex flex-col items-start rounded-2xl border-2 p-4 text-left transition ${
                     paymentMethod === "COD"
-                      ? "border-forest-600 bg-forest-50 shadow-sm"
+                      ? "border-forest-600 bg-forest-50"
                       : "border-hairline bg-cream/50 hover:border-forest-200"
                   }`}
                 >
-                  <div className="flex w-full items-center justify-between mb-3">
-                    <span
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                        paymentMethod === "COD"
-                          ? "bg-forest-900 text-lime"
-                          : "bg-white border border-hairline text-muted"
-                      }`}
-                    >
-                      <Banknote className="h-5 w-5" />
-                    </span>
+                  <div className="flex w-full items-center justify-between mb-2">
+                    <Banknote className="h-5 w-5 text-forest-600" />
                     <span
                       className={`flex h-5 w-5 items-center justify-center rounded-full border ${
                         paymentMethod === "COD"
                           ? "border-forest-600 bg-forest-600 text-white"
-                          : "border-neutral-300 bg-white"
+                          : "border-neutral-300"
                       }`}
                     >
                       {paymentMethod === "COD" && <Check className="h-3 w-3" />}
                     </span>
                   </div>
                   <span className="font-semibold text-forest-900">
-                    Cash on Delivery
+                    {t("codTitle")}
                   </span>
-                  <span className="mt-0.5 text-xs text-muted">
-                    Pay cash when your wholesale lot arrives.
-                  </span>
+                  <span className="mt-0.5 text-xs text-muted">{t("codDesc")}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("BANK")}
-                  className={`flex flex-col items-start rounded-2xl border-2 p-5 text-left transition-all ${
+                  className={`flex flex-col items-start rounded-2xl border-2 p-4 text-left transition ${
                     paymentMethod === "BANK"
-                      ? "border-forest-600 bg-forest-50 shadow-sm"
+                      ? "border-forest-600 bg-forest-50"
                       : "border-hairline bg-cream/50 hover:border-forest-200"
                   }`}
                 >
-                  <div className="flex w-full items-center justify-between mb-3">
-                    <span
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                        paymentMethod === "BANK"
-                          ? "bg-forest-900 text-lime"
-                          : "bg-white border border-hairline text-muted"
-                      }`}
-                    >
-                      <Building2 className="h-5 w-5" />
-                    </span>
+                  <div className="flex w-full items-center justify-between mb-2">
+                    <Building2 className="h-5 w-5 text-forest-600" />
                     <span
                       className={`flex h-5 w-5 items-center justify-center rounded-full border ${
                         paymentMethod === "BANK"
                           ? "border-forest-600 bg-forest-600 text-white"
-                          : "border-neutral-300 bg-white"
+                          : "border-neutral-300"
                       }`}
                     >
                       {paymentMethod === "BANK" && <Check className="h-3 w-3" />}
                     </span>
                   </div>
                   <span className="font-semibold text-forest-900">
-                    Bank Transfer
+                    {t("bankTitle")}
                   </span>
-                  <span className="mt-0.5 text-xs text-muted">
-                    Pay directly via NEFT / IMPS transfer.
-                  </span>
+                  <span className="mt-0.5 text-xs text-muted">{t("bankDesc")}</span>
                 </button>
               </div>
 
               {paymentMethod === "BANK" && (
-                <div className="mt-6 rounded-2xl border border-hairline bg-cream p-5">
+                <div className="mt-5 rounded-xl border border-hairline bg-cream p-4">
                   <h3 className="text-micro font-semibold text-forest-900 mb-3">
-                    Bank Transfer Details
+                    {t("bankDetailsTitle")}
                   </h3>
-                  <div className="divide-y divide-hairline rounded-xl border border-hairline bg-white">
+                  <div className="divide-y divide-hairline rounded-lg border border-hairline bg-white">
                     {bankRows.map((row) => (
                       <div
                         key={row.label}
-                        className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
+                        className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
                       >
                         <div>
-                          <span className="block text-[11px] font-medium text-muted">
+                          <span className="block text-[11px] text-muted">
                             {row.label}
                           </span>
                           <span className="font-semibold text-ink">
@@ -433,26 +402,26 @@ function CheckoutContent() {
                           <button
                             type="button"
                             onClick={() => handleCopy(row.label, row.value)}
-                            className="inline-flex items-center gap-1 rounded-full border border-hairline bg-cream px-2.5 py-1 text-[11px] font-semibold text-forest-900 transition hover:bg-forest-50"
+                            className="inline-flex items-center gap-1 rounded-full border border-hairline px-2.5 py-1 text-[11px] font-semibold text-forest-900 hover:bg-forest-50"
                           >
                             {copiedField === row.label ? (
                               <>
                                 <Check className="h-3 w-3 text-leaf-600" />
-                                Copied
+                                {t("copiedBtn")}
                               </>
                             ) : (
                               <>
                                 <Copy className="h-3 w-3" />
-                                Copy
+                                {t("copyBtn")}
                               </>
                             )}
                           </button>
                         )}
                       </div>
                     ))}
-                    <div className="flex items-center justify-between px-4 py-3 text-sm bg-forest-50/60">
+                    <div className="flex items-center justify-between px-4 py-2.5 text-sm bg-forest-50/60">
                       <span className="font-medium text-forest-900">
-                        Amount to Transfer
+                        {t("amountToTransfer")}
                       </span>
                       <span className="font-display text-lg font-semibold text-terracotta">
                         ₹{totalAmount.toLocaleString("en-IN")}
@@ -462,12 +431,10 @@ function CheckoutContent() {
                 </div>
               )}
 
-              <div className="mt-6 flex items-start gap-3 rounded-2xl border border-forest-100 bg-forest-50 p-4">
+              <div className="mt-5 flex items-start gap-3 rounded-xl border border-forest-100 bg-forest-50 p-4">
                 <ShieldCheck className="h-5 w-5 text-forest-600 shrink-0 mt-0.5" />
                 <p className="text-xs leading-relaxed text-forest-900">
-                  {paymentMethod === "COD"
-                    ? "Clicking below saves your order and opens WhatsApp with your full order summary so our team can confirm delivery."
-                    : "Transfer the amount using the bank details above, then click below. Your order will be recorded as pending verification and WhatsApp will open so you can share your payment screenshot."}
+                  {paymentMethod === "COD" ? t("codInfoNote") : t("bankInfoNote")}
                 </p>
               </div>
 
@@ -482,7 +449,7 @@ function CheckoutContent() {
                 type="button"
                 onClick={handleConfirmOrder}
                 disabled={isSubmitting}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-forest-600 px-6 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-forest-900 disabled:cursor-not-allowed disabled:opacity-70"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-forest-600 px-6 py-4 text-sm font-semibold text-white transition hover:bg-forest-900 disabled:opacity-70"
               >
                 {isSubmitting ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
@@ -490,9 +457,7 @@ function CheckoutContent() {
                   <MessageCircle className="h-5 w-5" />
                 )}
                 <span>
-                  {isSubmitting
-                    ? "Placing Order..."
-                    : "Place Order & Chat on WhatsApp"}
+                  {isSubmitting ? t("placingOrder") : t("placeOrderBtn")}
                 </span>
               </button>
             </div>

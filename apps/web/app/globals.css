@@ -99,3 +99,9 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+.dpd-city-label,
+.dpd-custom-pin {
+  background: transparent !important;
+  border: none !important;
+}

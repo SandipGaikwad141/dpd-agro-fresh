@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Globe, MessageCircle, Mail, Phone, Smartphone, Play } from "lucide-react";
+import { Smartphone, Play } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 const SERVICEABLE_CITIES = [
   "Mumbai",
@@ -17,8 +18,8 @@ const SERVICEABLE_CITIES = [
 
 export default function Footer() {
   const router = useRouter();
+  const { t } = useLanguage();
 
-  // Hidden Admin Keyboard Shortcut (Ctrl + Shift + A)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.shiftKey && e.key === "A") {
@@ -32,75 +33,41 @@ export default function Footer() {
 
   return (
     <footer className="bg-forest-900 text-neutral-200 font-sans">
-      {/* Main 5-Column Grid */}
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5 lg:gap-8">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
           {/* Column 1: Brand */}
           <div className="sm:col-span-2 lg:col-span-1">
-            <Link href="/" className="inline-flex items-center gap-3 mb-5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white p-1.5 shadow-sm">
+            <Link href="/" className="inline-flex items-center gap-2.5 mb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1">
                 <Image
                   src="/logo.png"
                   alt="DPD Agro Enterprises"
-                  width={36}
-                  height={36}
+                  width={32}
+                  height={32}
                   className="object-contain"
                 />
               </div>
-              <div className="leading-tight">
-                <span className="block font-display text-lg font-semibold text-white">
-                  DPD Agro
-                </span>
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-lime">
-                  Enterprises
-                </span>
-              </div>
+              <span className="font-display text-lg font-semibold text-white">
+                DPD Agro
+              </span>
             </Link>
-            <p className="text-sm leading-relaxed text-forest-100/80 mb-6 max-w-xs">
-              B2B wholesale fresh produce and mushrooms supplied in bulk lots across Maharashtra and Gujarat.
+            <p className="text-sm leading-relaxed text-forest-100/80 max-w-xs">
+              {t("footerTagline")}
             </p>
-            <div className="flex items-center gap-2.5">
-              <Link
-                href="/contact"
-                aria-label="Contact us"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-forest-100 transition hover:border-lime hover:bg-lime hover:text-forest-900"
-              >
-                <MessageCircle className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/contact"
-                aria-label="Email"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-forest-100 transition hover:border-lime hover:bg-lime hover:text-forest-900"
-              >
-                <Mail className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/contact"
-                aria-label="Phone"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-forest-100 transition hover:border-lime hover:bg-lime hover:text-forest-900"
-              >
-                <Phone className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/import-export"
-                aria-label="Trade"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/5 text-forest-100 transition hover:border-lime hover:bg-lime hover:text-forest-900"
-              >
-                <Globe className="h-4 w-4" />
-              </Link>
-            </div>
           </div>
 
           {/* Column 2: Shop */}
           <div>
-            <h3 className="text-micro font-semibold text-lime mb-5">Shop</h3>
-            <ul className="space-y-3 text-sm">
+            <h3 className="text-micro font-semibold text-lime mb-4">
+              {t("footerShop")}
+            </h3>
+            <ul className="space-y-2.5 text-sm">
               <li>
                 <Link
                   href="/products?category=exotic-vegetables"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  Exotic Vegetables
+                  {t("exoticVegetables")}
                 </Link>
               </li>
               <li>
@@ -108,7 +75,7 @@ export default function Footer() {
                   href="/products"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  All Products
+                  {t("allProducts")}
                 </Link>
               </li>
               <li>
@@ -116,7 +83,7 @@ export default function Footer() {
                   href="/wishlist"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  Saved Wishlist
+                  {t("savedWishlist")}
                 </Link>
               </li>
             </ul>
@@ -124,14 +91,16 @@ export default function Footer() {
 
           {/* Column 3: Company */}
           <div>
-            <h3 className="text-micro font-semibold text-lime mb-5">Company</h3>
-            <ul className="space-y-3 text-sm">
+            <h3 className="text-micro font-semibold text-lime mb-4">
+              {t("footerCompany")}
+            </h3>
+            <ul className="space-y-2.5 text-sm">
               <li>
                 <Link
                   href="/about"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  About Us
+                  {t("about")}
                 </Link>
               </li>
               <li>
@@ -139,7 +108,7 @@ export default function Footer() {
                   href="/import-export"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  Import &amp; Export
+                  {t("importExport")}
                 </Link>
               </li>
               <li>
@@ -147,7 +116,7 @@ export default function Footer() {
                   href="/markets"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  Markets Served
+                  {t("markets")}
                 </Link>
               </li>
               <li>
@@ -155,7 +124,7 @@ export default function Footer() {
                   href="/location"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  Delivery Zones
+                  {t("deliveryZones")}
                 </Link>
               </li>
             </ul>
@@ -163,14 +132,16 @@ export default function Footer() {
 
           {/* Column 4: Help */}
           <div>
-            <h3 className="text-micro font-semibold text-lime mb-5">Help</h3>
-            <ul className="space-y-3 text-sm">
+            <h3 className="text-micro font-semibold text-lime mb-4">
+              {t("footerHelp")}
+            </h3>
+            <ul className="space-y-2.5 text-sm">
               <li>
                 <Link
                   href="/contact"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  Contact Us
+                  {t("contact")}
                 </Link>
               </li>
               <li>
@@ -178,7 +149,7 @@ export default function Footer() {
                   href="/faq"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  FAQs
+                  {t("faq")}
                 </Link>
               </li>
               <li>
@@ -186,7 +157,7 @@ export default function Footer() {
                   href="/terms"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  Terms &amp; Conditions
+                  {t("terms")}
                 </Link>
               </li>
               <li>
@@ -194,7 +165,7 @@ export default function Footer() {
                   href="/privacy"
                   className="text-forest-100/80 transition hover:text-white"
                 >
-                  Privacy Policy
+                  {t("privacy")}
                 </Link>
               </li>
             </ul>
@@ -202,57 +173,46 @@ export default function Footer() {
 
           {/* Column 5: App */}
           <div>
-            <h3 className="text-micro font-semibold text-lime mb-5">App</h3>
-            <p className="text-sm text-forest-100/80 mb-4 leading-relaxed">
-              Manage wholesale orders and city pricing on mobile.
+            <h3 className="text-micro font-semibold text-lime mb-4">
+              {t("footerApp")}
+            </h3>
+            <p className="text-sm text-forest-100/80 mb-3 leading-relaxed">
+              {t("footerAppDesc")}
             </p>
-            <div className="flex flex-col gap-2.5 max-w-[180px]">
+            <div className="flex flex-col gap-2 max-w-[168px]">
               <Link
                 href="/contact"
-                className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 transition hover:border-white/35 hover:bg-white/10"
+                className="flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
               >
-                <Play className="h-5 w-5 text-lime shrink-0" />
-                <div className="leading-tight">
-                  <div className="text-[9px] uppercase tracking-wider text-forest-100/70">
-                    Get it on
-                  </div>
-                  <div className="text-xs font-semibold text-white">Google Play</div>
-                </div>
+                <Play className="h-4 w-4 text-lime shrink-0" />
+                Google Play
               </Link>
               <Link
                 href="/contact"
-                className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 transition hover:border-white/35 hover:bg-white/10"
+                className="flex items-center gap-2.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
               >
-                <Smartphone className="h-5 w-5 text-lime shrink-0" />
-                <div className="leading-tight">
-                  <div className="text-[9px] uppercase tracking-wider text-forest-100/70">
-                    Download on
-                  </div>
-                  <div className="text-xs font-semibold text-white">App Store</div>
-                </div>
+                <Smartphone className="h-4 w-4 text-lime shrink-0" />
+                App Store
               </Link>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Serviceable Cities — Single Centered Row */}
+      {/* 6 Serviceable Cities */}
       <div className="border-t border-white/10">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <p className="text-micro font-semibold text-lime text-center mb-3">
-            Serviceable Cities
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <p className="text-micro font-semibold text-lime text-center mb-2.5">
+            {t("footerCities")}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-y-2 text-sm text-forest-100/90">
-            {SERVICEABLE_CITIES.map((city, index) => (
+          <div className="flex flex-wrap items-center justify-center gap-y-1 text-sm text-forest-100/90">
+            {SERVICEABLE_CITIES.map((city, idx) => (
               <span key={city} className="inline-flex items-center">
-                <Link
-                  href="/location"
-                  className="font-medium transition hover:text-lime"
-                >
+                <Link href="/location" className="hover:text-lime transition">
                   {city}
                 </Link>
-                {index !== SERVICEABLE_CITIES.length - 1 && (
-                  <span className="mx-3 text-white/25 select-none" aria-hidden="true">
+                {idx !== SERVICEABLE_CITIES.length - 1 && (
+                  <span className="mx-3 text-white/25" aria-hidden="true">
                     |
                   </span>
                 )}
@@ -263,7 +223,7 @@ export default function Footer() {
       </div>
 
       {/* Copyright & Hidden Admin Trigger */}
-      <div className="border-t border-white/10 bg-forest-950 py-5 px-4 text-center text-xs text-forest-100/60">
+      <div className="border-t border-white/10 bg-forest-950 py-5 text-center text-xs text-forest-100/60">
         <p>
           <span
             onClick={() => router.push("/admin/login")}
@@ -272,7 +232,7 @@ export default function Footer() {
           >
             &copy; {new Date().getFullYear()}
           </span>{" "}
-          DPD Agro Enterprises. All rights reserved.
+          {t("footerRights")}
         </p>
       </div>
     </footer>
