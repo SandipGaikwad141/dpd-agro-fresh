@@ -242,21 +242,30 @@ function LocationPickerContent() {
   return (
     <div className="min-h-screen bg-cream py-8 sm:py-10">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        {/* Clean Header */}
-        <div className="mb-6 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            aria-label="Go back"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline bg-white text-forest-900 shadow-sm transition hover:bg-forest-50"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div>
-            <h1 className="font-display text-2xl font-semibold text-forest-900 sm:text-3xl">
-              {t("locTitle")}
-            </h1>
-            <p className="mt-0.5 text-sm text-muted">{t("locSubtitle")}</p>
+        {/* Clean Header with Explicit Back Navigation */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.history.length > 1) {
+                  router.back();
+                } else {
+                  router.push(redirectTo);
+                }
+              }}
+              aria-label="Go back to previous page"
+              className="flex items-center gap-2 rounded-full border border-hairline bg-white px-3.5 py-2 text-xs font-semibold text-forest-900 shadow-sm transition hover:bg-forest-50 hover:border-forest-600/40 focus:outline-none"
+            >
+              <ArrowLeft className="h-4 w-4 text-forest-600" />
+              <span>{t("home")}</span>
+            </button>
+            <div>
+              <h1 className="font-display text-2xl font-semibold text-forest-900 sm:text-3xl">
+                {t("locTitle")}
+              </h1>
+              <p className="mt-0.5 text-xs sm:text-sm text-muted">{t("locSubtitle")}</p>
+            </div>
           </div>
         </div>
 
