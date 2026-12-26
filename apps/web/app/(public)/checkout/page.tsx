@@ -170,40 +170,30 @@ function CheckoutContent() {
       return;
     }
 
-    const fullLocation = `${
-      currentArea && currentArea.name !== currentZone.zone_name
-        ? currentArea.name + ", "
-        : ""
-    }${currentZone.zone_name} - ${address}`;
+    const response = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        productSlug: product.slug,
+        quantity: parsedQty,
+        zoneId: currentZone.id,
+        areaName: currentArea?.name || "",
+        address,
+        paymentMethod,
+      }),
+    });
 
-    const { data: order, error } = await supabase
-      .from("orders")
-      .insert({
-        customer_id: user.id,
-        status: "pending",
-        delivery_location: fullLocation,
-        total_amount: totalAmount,
-        payment_method: paymentMethod,
-        payment_status: paymentMethod === "COD" ? "COD" : "pending_verification",
-      })
-      .select()
-      .single();
+    const result = await response.json().catch(() => null);
 
-    if (error) {
-      setSubmitError("Failed to place order: " + error.message);
+    if (!response.ok || !result?.orderId) {
+      setSubmitError(result?.error || "Failed to place order. Please try again.");
       setIsSubmitting(false);
       return;
     }
 
-    await supabase.from("order_items").insert({
-      order_id: order.id,
-      product_id: product.id,
-      quantity: parsedQty,
-      unit_price: finalPricePerKg,
-      total_price: totalAmount,
-    });
-
-    const shortId = order.id.split("-")[0].toUpperCase();
+    const shortId = result.shortId;
+    const verifiedTotal = Number(result.totalAmount ?? totalAmount);
+    const verifiedLocation = result.fullLocation || deliveryLabel;
     const adminWhatsApp =
       settings?.whatsapp_number ||
       process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
@@ -211,8 +201,8 @@ function CheckoutContent() {
 
     const waMsg =
       paymentMethod === "COD"
-        ? `*NEW CASH ON DELIVERY ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Cash on Delivery\n*Amount:* ₹${totalAmount.toLocaleString("en-IN")}\n*Item:* ${product.name} (${parsedQty} ${unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${fullLocation}\n\n_Hello DPD Agro Enterprises, I have placed a Cash on Delivery order. Please confirm my order and delivery._`
-        : `*NEW BANK TRANSFER ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Bank Transfer\n*Amount:* ₹${totalAmount.toLocaleString("en-IN")}\n*Item:* ${product.name} (${parsedQty} ${unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${fullLocation}\n\n_Hello DPD Agro Enterprises, I have placed an order and will transfer the amount to your bank account. Please share/confirm bank details and I will send the payment screenshot._`;
+        ? `*NEW CASH ON DELIVERY ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Cash on Delivery\n*Amount:* ₹${verifiedTotal.toLocaleString("en-IN")}\n*Item:* ${product.name} (${parsedQty} ${unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${verifiedLocation}\n\n_Hello DPD Agro Enterprises, I have placed a Cash on Delivery order. Please confirm my order and delivery._`
+        : `*NEW BANK TRANSFER ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Bank Transfer\n*Amount:* ₹${verifiedTotal.toLocaleString("en-IN")}\n*Item:* ${product.name} (${parsedQty} ${unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${verifiedLocation}\n\n_Hello DPD Agro Enterprises, I have placed an order and will transfer the amount to your bank account. Please share/confirm bank details and I will send the payment screenshot._`;
 
     window.open(
       `https://wa.me/${adminWhatsApp}?text=${encodeURIComponent(waMsg)}`,
