@@ -1,114 +1,101 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Globe, Sprout, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Globe, ArrowRight, CheckCircle2, Sprout, ShieldCheck, Truck } from "lucide-react";
 
 export default function ImportExportPage() {
   return (
-    <div className="bg-warm-white min-h-screen">
-      
-      {/* Hero Section - FIXED */}
-      <section className="relative bg-forest-900 py-24 sm:py-32 overflow-hidden flex items-center">
+    <div className="bg-cream min-h-screen text-ink">
+      {/* Hero Section */}
+      <section className="relative bg-forest-900 py-20 sm:py-28 overflow-hidden flex items-center">
         <div className="absolute inset-0">
           <Image
             src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&q=80&w=2000"
-            alt="Global trade logistics"
+            alt="Wholesale exotic vegetable supply logistics"
             fill
-            className="object-cover"
+            sizes="100vw"
+            className="object-cover opacity-35"
             priority
           />
-          {/* Dark Overlay for text readability */}
-          <div className="absolute inset-0 bg-forest-950/70 mix-blend-multiply" />
+          <div className="absolute inset-0 bg-gradient-to-b from-forest-950/75 via-forest-900/70 to-forest-900/90" />
         </div>
-        
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center w-full">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gold-400/20 text-gold-400 font-semibold uppercase tracking-wider text-sm mb-6 border border-gold-400/30 backdrop-blur-sm">
-            <Globe className="h-4 w-4" /> Global & Domestic Reach
+
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center w-full animate-fade-up">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-lime/15 text-lime font-semibold uppercase tracking-wider text-xs mb-6 border border-lime/30 backdrop-blur-sm">
+            <Globe className="h-4 w-4" /> Exotic Vegetables & Wholesale Trade
           </div>
-          <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-7xl mb-6 drop-shadow-lg">
-            Bridging Farms<br className="hidden sm:block" /> and Markets
+          <h1 className="font-display font-semibold tracking-tight text-white mb-6 drop-shadow-lg">
+            Bridging Growers<br className="hidden sm:block" /> and Bulk Markets
           </h1>
-          <p className="mx-auto max-w-2xl text-lg sm:text-xl text-neutral-200 drop-shadow-md">
-            DPD Agro Enterprises facilitates seamless trade of premium agricultural produce across India and international borders. 
+          <p className="mx-auto max-w-2xl text-base sm:text-lg text-forest-100/90 leading-relaxed">
+            DPD Agro Enterprises specializes in reliable wholesale sourcing and
+            supply of premium exotic vegetables across Maharashtra and Gujarat.
           </p>
         </div>
       </section>
 
-      {/* Our Trade Categories */}
-      <section className="py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-forest-700 mb-4">Our Trade Capabilities</h2>
-            <p className="text-neutral-600 max-w-2xl mx-auto">We specialize in large-scale sourcing and distribution of two main portfolios.</p>
+      {/* Exotic Vegetables Portfolio */}
+      <section className="py-16 sm:py-20">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12 animate-fade-up">
+            <p className="text-micro font-semibold text-leaf-600 mb-2">
+              Our Specialty
+            </p>
+            <h2 className="font-display font-semibold text-forest-900 mb-3">
+              Exotic Vegetables Supply
+            </h2>
+            <p className="text-muted max-w-2xl mx-auto text-sm sm:text-base">
+              We focus exclusively on high-grade exotic vegetables curated for
+              hotels, restaurants, caterers, and wholesale distributors.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-            {/* Domestic Sourcing */}
-            <div className="bg-white rounded-2xl overflow-hidden border border-neutral-200 shadow-sm flex flex-col hover:shadow-md transition">
-              <div className="relative h-64 w-full">
-                <Image
-                  src="https://images.unsplash.com/photo-1595855759920-86582396756a?auto=format&fit=crop&q=80&w=800"
-                  alt="Indian produce"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <div className="p-8 flex-1 flex flex-col">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="bg-leaf-50 p-2 rounded-lg">
-                    <Sprout className="h-6 w-6 text-leaf-600" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-neutral-900">Domestic Produce</h3>
-                </div>
-                <p className="text-neutral-600 mb-6 flex-1">
-                  Sourcing high-quality fresh Indian vegetables, seasonal domestic fruits, and pulses (Kad Dhanya) directly from trusted farming networks across Maharashtra, Karnataka, and other major agricultural states.
-                </p>
-                <ul className="space-y-3 mb-8">
-                  <li className="flex items-center gap-2 text-sm text-neutral-700 font-medium">
-                    <CheckCircle2 className="h-5 w-5 text-leaf-500" /> Fresh Indian Vegetables
-                  </li>
-                  <li className="flex items-center gap-2 text-sm text-neutral-700 font-medium">
-                    <CheckCircle2 className="h-5 w-5 text-leaf-500" /> Domestic Fruits
-                  </li>
-                  <li className="flex items-center gap-2 text-sm text-neutral-700 font-medium">
-                    <CheckCircle2 className="h-5 w-5 text-leaf-500" /> Pulses (Kad Dhanya)
-                  </li>
-                </ul>
-                <Link href="/products" className="text-forest-600 font-bold hover:text-forest-800 flex items-center gap-2">
-                  View Domestic Catalogue <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
+          <div className="bg-white rounded-3xl overflow-hidden border border-hairline shadow-sm hover:shadow-card-hover transition-all duration-300 grid grid-cols-1 md:grid-cols-12 animate-fade-up animation-delay-100 group">
+            <div className="relative min-h-[260px] md:min-h-full md:col-span-5 overflow-hidden bg-[#F5F2EB]">
+              <Image
+                src="/images/products/button-1.jpg"
+                alt="Premium exotic vegetables and mushrooms"
+                fill
+                sizes="(max-width: 768px) 100vw, 42vw"
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+              />
             </div>
 
-            {/* Exotic & Imported */}
-            <div className="bg-white rounded-2xl overflow-hidden border border-neutral-200 shadow-sm flex flex-col hover:shadow-md transition">
-              <div className="relative h-64 w-full">
-                <Image
-                  src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&q=80&w=800"
-                  alt="Exotic fruits"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <div className="p-8 flex-1 flex flex-col">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="bg-blue-50 p-2 rounded-lg">
-                    <Globe className="h-6 w-6 text-blue-600" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-neutral-900">Exotic & Imported</h3>
+            <div className="p-6 sm:p-8 lg:p-10 md:col-span-7 flex flex-col justify-center">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="bg-forest-50 p-2.5 rounded-xl text-forest-600">
+                  <Sprout className="h-6 w-6" />
                 </div>
-                <p className="text-neutral-600 mb-6 flex-1">
-                  Bringing premium exotic vegetables and imported fruits to the Indian market. We cater specifically to high-end hotels, restaurants, and premium retailers looking for consistent quality and supply.
-                </p>
-                <ul className="space-y-3 mb-8">
-                  <li className="flex items-center gap-2 text-sm text-neutral-700 font-medium">
-                    <CheckCircle2 className="h-5 w-5 text-blue-500" /> Exotic Vegetables
-                  </li>
-                  <li className="flex items-center gap-2 text-sm text-neutral-700 font-medium">
-                    <CheckCircle2 className="h-5 w-5 text-blue-500" /> Exotic / Imported Fruits
-                  </li>
-                </ul>
-                <Link href="/products" className="text-forest-600 font-bold hover:text-forest-800 flex items-center gap-2">
-                  View Exotic Catalogue <ArrowRight className="h-4 w-4" />
+                <h3 className="font-display text-2xl font-semibold text-forest-900">
+                  Exotic Vegetables
+                </h3>
+              </div>
+              <p className="text-muted text-sm sm:text-base leading-relaxed mb-6">
+                Delivering fresh, graded exotic vegetables including Button
+                Mushrooms, Oyster Mushrooms, and Dry Mushrooms directly to
+                commercial kitchens, retail partners, and bulk buyers looking
+                for consistent quality and dependable supply.
+              </p>
+              <ul className="space-y-3 mb-8">
+                <li className="flex items-center gap-2.5 text-sm text-ink font-medium">
+                  <CheckCircle2 className="h-5 w-5 text-leaf-500 shrink-0" />
+                  Fresh Exotic Vegetables &amp; Mushrooms
+                </li>
+                <li className="flex items-center gap-2.5 text-sm text-ink font-medium">
+                  <ShieldCheck className="h-5 w-5 text-leaf-500 shrink-0" />
+                  Strict Quality Grading &amp; Hygienic Packing
+                </li>
+                <li className="flex items-center gap-2.5 text-sm text-ink font-medium">
+                  <Truck className="h-5 w-5 text-leaf-500 shrink-0" />
+                  Bulk Wholesale Dispatch (MOQ 100 kg)
+                </li>
+              </ul>
+              <div>
+                <Link
+                  href="/products?category=exotic-vegetables"
+                  className="inline-flex items-center gap-2 rounded-full bg-forest-600 px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-forest-900 hover:shadow-md group/btn"
+                >
+                  View Exotic Catalogue
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
                 </Link>
               </div>
             </div>
@@ -117,37 +104,49 @@ export default function ImportExportPage() {
       </section>
 
       {/* Process Section */}
-      <section className="bg-neutral-50 py-20 border-t border-neutral-200">
+      <section className="bg-white py-16 sm:py-20 border-t border-hairline">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-forest-700 mb-4">How We Work</h2>
-            <p className="text-neutral-600 max-w-2xl mx-auto">A streamlined B2B process designed for bulk volume and reliability.</p>
+          <div className="text-center mb-14 animate-fade-up">
+            <h2 className="font-display font-semibold text-forest-900 mb-3">
+              How We Work
+            </h2>
+            <p className="text-muted max-w-2xl mx-auto text-sm sm:text-base">
+              A streamlined B2B process designed for bulk volume and reliability.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-            <div className="text-center">
-              <div className="w-16 h-16 mx-auto bg-forest-600 text-white rounded-full flex items-center justify-center text-xl font-bold mb-6 shadow-lg shadow-forest-600/30">
-                1
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+            {[
+              {
+                step: "1",
+                title: "Enquiry & Quote",
+                desc: "Select your delivery city, review your bulk requirements, and confirm through our website or WhatsApp.",
+              },
+              {
+                step: "2",
+                title: "Sourcing & Packing",
+                desc: "Once confirmed, we grade and pack fresh exotic vegetables according to your wholesale specifications.",
+              },
+              {
+                step: "3",
+                title: "Dispatch",
+                desc: "We coordinate fast logistics so your bulk order arrives fresh across our 6 serviceable cities.",
+              },
+            ].map((item, idx) => (
+              <div
+                key={item.step}
+                className="rounded-2xl border border-hairline bg-cream p-8 text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-card-hover animate-fade-up"
+                style={{ animationDelay: `${idx * 100}ms` }}
+              >
+                <div className="w-14 h-14 mx-auto bg-forest-900 text-lime rounded-2xl flex items-center justify-center text-xl font-bold mb-5 shadow-md">
+                  {item.step}
+                </div>
+                <h3 className="text-lg font-semibold text-forest-900 mb-2">
+                  {item.title}
+                </h3>
+                <p className="text-muted text-sm leading-relaxed">{item.desc}</p>
               </div>
-              <h3 className="text-xl font-bold text-neutral-900 mb-2">Enquiry & Quote</h3>
-              <p className="text-neutral-600 text-sm">Submit your bulk requirements through our website or WhatsApp. Our team reviews and provides a tailored quotation.</p>
-            </div>
-            
-            <div className="text-center">
-              <div className="w-16 h-16 mx-auto bg-forest-600 text-white rounded-full flex items-center justify-center text-xl font-bold mb-6 shadow-lg shadow-forest-600/30">
-                2
-              </div>
-              <h3 className="text-xl font-bold text-neutral-900 mb-2">Sourcing & Packing</h3>
-              <p className="text-neutral-600 text-sm">Once confirmed, we source the produce directly from our network and prepare it according to your packaging preferences.</p>
-            </div>
-
-            <div className="text-center">
-              <div className="w-16 h-16 mx-auto bg-forest-600 text-white rounded-full flex items-center justify-center text-xl font-bold mb-6 shadow-lg shadow-forest-600/30">
-                3
-              </div>
-              <h3 className="text-xl font-bold text-neutral-900 mb-2">Dispatch</h3>
-              <p className="text-neutral-600 text-sm">We coordinate the logistics to ensure your bulk order reaches your destination market securely.</p>
-            </div>
+            ))}
           </div>
         </div>
       </section>

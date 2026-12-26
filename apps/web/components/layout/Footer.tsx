@@ -47,8 +47,8 @@ export default function Footer() {
                   className="object-contain"
                 />
               </div>
-              <span className="font-display text-lg font-semibold text-white">
-                DPD Agro
+              <span className="font-display text-lg font-semibold leading-tight text-white">
+                DPD Agro Enterprises
               </span>
             </Link>
             <p className="text-sm leading-relaxed text-forest-100/80 max-w-xs">
@@ -142,22 +142,6 @@ export default function Footer() {
                   className="text-forest-100/80 transition hover:text-white"
                 >
                   {t("contact")}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/faq"
-                  className="text-forest-100/80 transition hover:text-white"
-                >
-                  {t("faq")}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/terms"
-                  className="text-forest-100/80 transition hover:text-white"
-                >
-                  {t("terms")}
                 </Link>
               </li>
               <li>

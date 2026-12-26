@@ -35,7 +35,7 @@ export default function ProductCard({ product }: { product: any }) {
       : product.categories?.name || t("exoticVegetables");
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-card-hover">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-hairline bg-white shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-forest-600/25 hover:shadow-card-hover">
       {/* Wishlist Button */}
       <button
         type="button"
@@ -45,7 +45,7 @@ export default function ProductCard({ product }: { product: any }) {
           toggleWishlist(product.id);
         }}
         aria-label={isLiked ? "Remove from wishlist" : "Add to wishlist"}
-        className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur-sm transition hover:scale-105"
+        className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur-sm transition-transform duration-200 hover:scale-110 active:scale-95"
       >
         <Heart
           className={`h-4 w-4 transition-colors ${
@@ -92,7 +92,7 @@ export default function ProductCard({ product }: { product: any }) {
           </div>
 
           <div className="mt-auto pt-5">
-            <div className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-forest-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-200 group-hover:bg-forest-900">
+            <div className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-forest-600 px-4 py-2.5 text-sm font-semibold text-white transition-all duration-200 group-hover:bg-forest-900 group-hover:shadow-md">
               <span>{t("requestQuote")}</span>
               <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </div>

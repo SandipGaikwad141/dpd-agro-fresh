@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   Menu,
   X,
@@ -37,6 +37,8 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const logoTapRef = useRef<{ count: number; lastTap: number }>({ count: 0, lastTap: 0 });
   const [activeCategories, setActiveCategories] = useState<NavCategory[]>([
     { id: "fallback-exotic", name: "Exotic Vegetables", slug: "exotic-vegetables" },
   ]);
@@ -83,6 +85,31 @@ export default function Navbar() {
     setIsOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const now = Date.now();
+    if (now - logoTapRef.current.lastTap > 1500) {
+      logoTapRef.current.count = 1;
+    } else {
+      logoTapRef.current.count += 1;
+    }
+    logoTapRef.current.lastTap = now;
+
+    if (logoTapRef.current.count >= 5) {
+      e.preventDefault();
+      logoTapRef.current.count = 0;
+      logoTapRef.current.lastTap = 0;
+      setIsOpen(false);
+      router.push("/admin/login");
+    }
+  };
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setIsOpen(false);
@@ -125,29 +152,38 @@ export default function Navbar() {
   const isAllActive = pathname === "/products" && !urlCategory;
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-hairline">
+    <header
+      className={`sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-hairline transition-shadow duration-300 ${
+        scrolled ? "shadow-md" : "shadow-none"
+      }`}
+    >
       {/* Row 1: Clean Main Bar */}
-      <div className="mx-auto flex h-[70px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[68px] sm:h-[72px] max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8">
         {/* Brand + Location */}
-        <div className="flex items-center gap-4 shrink-0">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0 shrink">
+          <Link
+            href="/"
+            onClick={handleLogoClick}
+            className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink select-none touch-manipulation group"
+            aria-label="DPD Agro Enterprises Home"
+          >
             <Image
               src="/logo.png"
               alt="DPD Agro Enterprises"
               width={38}
               height={38}
-              className="object-contain"
+              className="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
               priority
             />
-            <span className="hidden sm:block font-display text-xl font-semibold tracking-tight text-forest-900">
-              DPD Agro
+            <span className="block font-display text-[15px] leading-tight sm:text-lg lg:text-xl font-semibold tracking-tight text-forest-900 truncate">
+              DPD Agro Enterprises
             </span>
           </Link>
 
           <button
             type="button"
             onClick={() => router.push("/location")}
-            className="hidden md:flex items-center gap-1.5 rounded-lg bg-forest-50 px-3 py-1.5 text-xs font-semibold text-forest-900 transition hover:bg-forest-100"
+            className="hidden md:flex shrink-0 items-center gap-1.5 rounded-lg bg-forest-50 px-3 py-1.5 text-xs font-semibold text-forest-900 transition hover:bg-forest-100"
           >
             <MapPin className="h-3.5 w-3.5 text-forest-600 shrink-0" />
             <span className="max-w-[140px] truncate">{locationLabel}</span>
@@ -300,7 +336,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {isOpen && (
-        <div className="lg:hidden border-t border-hairline bg-white shadow-lg">
+        <div className="lg:hidden border-t border-hairline bg-white shadow-xl animate-slide-down">
           <div className="space-y-3 px-4 py-4">
             <form onSubmit={handleSearchSubmit} className="relative" role="search">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />

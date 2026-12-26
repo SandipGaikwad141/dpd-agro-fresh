@@ -128,9 +128,7 @@ export default function OffersPage() {
                 <label className="mb-1 block text-sm font-medium text-neutral-700">Link URL (Where clicking goes)</label>
                 <select value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} className="w-full rounded-lg border border-neutral-300 px-4 py-2">
                   <option value="/products">All Products</option>
-                  <option value="/products?category=fresh-indian-vegetables">Fresh Vegetables</option>
                   <option value="/products?category=exotic-vegetables">Exotic Vegetables</option>
-                  <option value="/products?category=domestic-fruits">Domestic Fruits</option>
                   <option value="/contact">Contact Us</option>
                 </select>
               </div>

@@ -39,7 +39,7 @@ export default function PrivacyPolicyPage() {
 
           <h2 className="text-2xl font-semibold mt-10 mb-4">5. Contact Us</h2>
           <p className="text-neutral-600 mb-6">
-            If you have any questions about this Privacy Policy, please contact us at <strong>sales@dpdagrofresh.com</strong> (placeholder email).
+            If you have any questions about this Privacy Policy, please contact us at <strong>dpdagrofresh@gmail.com</strong>.
           </p>
         </div>
 

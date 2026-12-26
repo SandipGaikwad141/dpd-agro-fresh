@@ -36,7 +36,7 @@ export default function AboutPage() {
             <div>
               <h2 className="text-3xl font-bold text-forest-700 mb-6">Who We Are</h2>
               <p className="text-lg text-neutral-600 leading-relaxed mb-6">
-                DPD Agro Enterprises is a leading import-export and wholesale agricultural produce business. Based in Sangamner, Maharashtra, we specialize in sourcing and supplying fresh Indian vegetables, exotic vegetables, domestic fruits, exotic imported fruits, and pulses (Kad Dhanya).
+                DPD Agro Enterprises is a leading wholesale agricultural produce business. Based in Maharashtra, we specialize in sourcing and supplying premium exotic vegetables and mushrooms for commercial kitchens, hotels, and bulk distributors.
               </p>
               <p className="text-lg text-neutral-600 leading-relaxed mb-8">
                 We serve a growing network of over <strong>15,000+ customers</strong> across Maharashtra, Karnataka, and other established markets. Our focus is on reliability, bulk supply capability, and maintaining the highest standards of produce quality.
@@ -96,7 +96,7 @@ export default function AboutPage() {
       <section className="py-20 text-center">
         <h2 className="text-3xl font-bold text-forest-700 mb-4">Ready to source with us?</h2>
         <p className="text-neutral-600 mb-8 max-w-xl mx-auto">
-          Join our network of businesses and get access to premium wholesale produce and pulses.
+          Join our network of businesses and get access to premium wholesale exotic vegetables.
         </p>
         <Link 
           href="/products" 

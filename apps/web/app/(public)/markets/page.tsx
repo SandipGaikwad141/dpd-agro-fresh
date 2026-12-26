@@ -50,7 +50,7 @@ export default function MarketsPage() {
               </div>
               <h2 className="text-2xl font-bold text-neutral-900 mb-4 relative z-10">Karnataka</h2>
               <p className="text-neutral-600 mb-6 relative z-10 leading-relaxed">
-                An established and growing market for DPD Agro Enterprises. We regularly supply premium Indian vegetables, exotic produce, and pulses to distributors and businesses in key Karnataka markets, including Bengaluru.
+                An established and growing market for DPD Agro Enterprises. We regularly supply premium exotic vegetables and mushrooms to distributors and businesses in key Karnataka markets, including Bengaluru.
               </p>
               <ul className="space-y-2 mb-8 text-sm text-neutral-700 relative z-10">
                 <li className="flex items-center gap-2"><Store className="h-4 w-4 text-blue-500" /> Mandis & Distribution Hubs</li>
