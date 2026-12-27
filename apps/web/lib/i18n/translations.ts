@@ -2,7 +2,7 @@ export type Language = "en" | "hi" | "mr" | "ta" | "te" | "gu" | "kn";
 
 const en = {
   // Navigation & Announcement
-  announcementBar: "Wholesale B2B · MOQ 100 kg · COD & Bank Transfer · Delivery across 6 cities",
+  //announcementBar: "Wholesale B2B · MOQ 100 kg · COD & Bank Transfer · Delivery across 6 cities",
   home: "Home",
   products: "Products",
   about: "About",
@@ -160,7 +160,7 @@ const en = {
 export type TranslationKey = keyof typeof en;
 
 const hi: Record<TranslationKey, string> = {
-  announcementBar: "थोक B2B · न्यूनतम 100 kg · COD और बैंक ट्रांसफर · 6 शहरों में डिलीवरी",
+  //announcementBar: "थोक B2B · न्यूनतम 100 kg · COD और बैंक ट्रांसफर · 6 शहरों में डिलीवरी",
   home: "होम",
   products: "उत्पाद",
   about: "हमारे बारे में",
@@ -310,7 +310,7 @@ const hi: Record<TranslationKey, string> = {
 };
 
 const mr: Record<TranslationKey, string> = {
-  announcementBar: "घाऊक B2B · किमान 100 kg · COD व बँक ट्रान्सफर · 6 शहरांत वितरण",
+  //announcementBar: "घाऊक B2B · किमान 100 kg · COD व बँक ट्रान्सफर · 6 शहरांत वितरण",
   home: "मुख्यपृष्ठ",
   products: "उत्पादने",
   about: "आमच्याबद्दल",
@@ -460,7 +460,7 @@ const mr: Record<TranslationKey, string> = {
 };
 
 const ta: Record<TranslationKey, string> = {
-  announcementBar: "மொத்த B2B · குறைந்தது 100 kg · COD & வங்கிப் பரிமாற்றம் · 6 நகரங்கள்",
+  //announcementBar: "மொத்த B2B · குறைந்தது 100 kg · COD & வங்கிப் பரிமாற்றம் · 6 நகரங்கள்",
   home: "முகப்பு",
   products: "தயாரிப்புகள்",
   about: "எங்களை பற்றி",
@@ -610,7 +610,7 @@ const ta: Record<TranslationKey, string> = {
 };
 
 const te: Record<TranslationKey, string> = {
-  announcementBar: "టోకు B2B · కనీసం 100 kg · COD & బ్యాంక్ ట్రాన్స్‌ఫర్ · 6 నగరాలు",
+  //announcementBar: "టోకు B2B · కనీసం 100 kg · COD & బ్యాంక్ ట్రాన్స్‌ఫర్ · 6 నగరాలు",
   home: "హోమ్",
   products: "ఉత్పత్తులు",
   about: "మా గురించి",
@@ -760,7 +760,7 @@ const te: Record<TranslationKey, string> = {
 };
 
 const gu: Record<TranslationKey, string> = {
-  announcementBar: "જથ્થાબંધ B2B · ઓછામાં ઓછા 100 kg · COD & બેંક ટ્રાન્સફર · 6 શહેરો",
+  //announcementBar: "જથ્થાબંધ B2B · ઓછામાં ઓછા 100 kg · COD & બેંક ટ્રાન્સફર · 6 શહેરો",
   home: "હોમ",
   products: "ઉત્પાદનો",
   about: "અમારા વિશે",
@@ -910,7 +910,7 @@ const gu: Record<TranslationKey, string> = {
 };
 
 const kn: Record<TranslationKey, string> = {
-  announcementBar: "ಸಗಟು B2B · ಕನಿಷ್ಠ 100 kg · COD & ಬ್ಯಾಂಕ್ ಟ್ರಾನ್ಸ್‌ಫರ್ · 6 ನಗರಗಳು",
+  //announcementBar: "ಸಗಟು B2B · ಕನಿಷ್ಠ 100 kg · COD & ಬ್ಯಾಂಕ್ ಟ್ರಾನ್ಸ್‌ಫರ್ · 6 ನಗರಗಳು",
   home: "ಮುಖಪುಟ",
   products: "ಉತ್ಪನ್ನಗಳು",
   about: "ನಮ್ಮ ಬಗ್ಗೆ",
