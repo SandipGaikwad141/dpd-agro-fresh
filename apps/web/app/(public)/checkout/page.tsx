@@ -201,8 +201,8 @@ function CheckoutContent() {
 
     const waMsg =
       paymentMethod === "COD"
-        ? `*NEW CASH ON DELIVERY ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Cash on Delivery\n*Amount:* ₹${verifiedTotal.toLocaleString("en-IN")}\n*Item:* ${product.name} (${parsedQty} ${unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${verifiedLocation}\n\n_Hello DPD Agro Enterprises, I have placed a Cash on Delivery order. Please confirm my order and delivery._`
-        : `*NEW BANK TRANSFER ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Bank Transfer\n*Amount:* ₹${verifiedTotal.toLocaleString("en-IN")}\n*Item:* ${product.name} (${parsedQty} ${unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${verifiedLocation}\n\n_Hello DPD Agro Enterprises, I have placed an order and will transfer the amount to your bank account. Please share/confirm bank details and I will send the payment screenshot._`;
+        ? `*NEW CASH ON DELIVERY ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Cash on Delivery\n*Amount:* ₹${verifiedTotal.toLocaleString("en-IN")}\n*Item:* ${product.name} (${parsedQty} ${unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${verifiedLocation}\n\n_Hello DPD Agro fresh, I have placed a Cash on Delivery order. Please confirm my order and delivery._`
+        : `*NEW BANK TRANSFER ORDER*\n\n*Order ID:* #${shortId}\n*Payment:* Bank Transfer\n*Amount:* ₹${verifiedTotal.toLocaleString("en-IN")}\n*Item:* ${product.name} (${parsedQty} ${unit})\n*Name:* ${user.user_metadata?.full_name || "Customer"}\n*Delivery:* ${verifiedLocation}\n\n_Hello DPD Agro fresh, I have placed an order and will transfer the amount to your bank account. Please share/confirm bank details and I will send the payment screenshot._`;
 
     window.open(
       `https://wa.me/${adminWhatsApp}?text=${encodeURIComponent(waMsg)}`,

@@ -165,18 +165,18 @@ export default function Navbar() {
             href="/"
             onClick={handleLogoClick}
             className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink select-none touch-manipulation group"
-            aria-label="DPD Agro Enterprises Home"
+            aria-label="DPD Agro fresh Home"
           >
             <Image
               src="/logo.png"
-              alt="DPD Agro Enterprises"
+              alt="DPD Agro fresh"
               width={38}
               height={38}
               className="h-8 w-8 sm:h-9 sm:w-9 object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
               priority
             />
             <span className="block font-display text-[15px] leading-tight sm:text-lg lg:text-xl font-semibold tracking-tight text-forest-900 truncate">
-              DPD Agro Enterprises
+              DPD Agro fresh
             </span>
           </Link>
 

@@ -1,6 +1,6 @@
-# DPD Agro Enterprises — Design System
+# DPD Agro fresh — Design System
 
-Fresh-produce editorial B2B wholesale storefront for DPD Agro Enterprises (`apps/web`).
+Fresh-produce editorial B2B wholesale storefront for DPD Agro fresh (`apps/web`).
 Locked stack: Next.js 15 App Router · React 18.3.1 · TypeScript strict · Tailwind CSS 3.4 · Supabase · `lucide-react` · `react-leaflet` 4.2.1.
 
 ## 1. Visual Direction

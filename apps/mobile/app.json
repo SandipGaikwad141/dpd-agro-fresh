@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "DPD Agro Enterprises",
+    "name": "DPD Agro fresh",
     "slug": "dpd-agro-fresh",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -31,7 +31,7 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Allow DPD Agro Enterprises to access your location to set your delivery address."
+          "locationAlwaysAndWhenInUsePermission": "Allow DPD Agro fresh to access your location to set your delivery address."
         }
       ]
     ],

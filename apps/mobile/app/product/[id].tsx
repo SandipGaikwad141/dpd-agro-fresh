@@ -142,7 +142,7 @@ export default function ProductDetailScreen() {
     }
 
     const whatsappNumber = "919999999999"; 
-    const message = `Hello DPD Agro Enterprises, I would like to place a bulk order:\n\n*Product:* ${product.name}\n*Quantity:* ${quantity} ${product.unit}\n*Total Amount:* ₹${totalAmount}\n*Delivery Location:* ${location}\n\nPlease confirm the final price and availability.`;
+    const message = `Hello DPD Agro fresh, I would like to place a bulk order:\n\n*Product:* ${product.name}\n*Quantity:* ${quantity} ${product.unit}\n*Total Amount:* ₹${totalAmount}\n*Delivery Location:* ${location}\n\nPlease confirm the final price and availability.`;
     const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
     
     if (Platform.OS === 'web') {
@@ -165,7 +165,7 @@ export default function ProductDetailScreen() {
   const totalAmount = isQuantityValid ? (parsedQuantity * itemPrice) : 0;
 
   // UPI String
-  const payeeName = "DPD Agro Enterprises";
+  const payeeName = "DPD Agro fresh";
   const upiString = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${totalAmount}&cu=INR&tn=${encodeURIComponent(`Order for ${product.name}`)}`;
 
   return (

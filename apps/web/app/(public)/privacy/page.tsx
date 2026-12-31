@@ -8,7 +8,7 @@ export default function PrivacyPolicyPage() {
 
         <div className="prose prose-neutral prose-headings:text-forest-700 prose-a:text-forest-600 max-w-none">
           <p className="text-lg text-neutral-600 leading-relaxed mb-6">
-            DPD Agro Enterprises ("we", "our", or "us") respects your privacy and is committed to protecting your business and personal data. This Privacy Policy explains how we collect, use, and safeguard your information when you use our website, mobile applications, and services.
+            DPD Agro fresh ("we", "our", or "us") respects your privacy and is committed to protecting your business and personal data. This Privacy Policy explains how we collect, use, and safeguard your information when you use our website, mobile applications, and services.
           </p>
 
           <h2 className="text-2xl font-semibold mt-10 mb-4">1. Information We Collect</h2>

@@ -96,7 +96,7 @@ function LocationPickerContent() {
     try {
       const res = await fetch(
         `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&zoom=14&addressdetails=1`,
-        { headers: { "User-Agent": "DPDAgroEnterprises/1.0" } }
+        { headers: { "User-Agent": "DPDAgrofresh/1.0" } }
       );
       if (!res.ok) return fallbackName;
       const data = await res.json();

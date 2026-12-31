@@ -17,7 +17,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "DPD Agro Enterprises — Wholesale Produce & Mushrooms",
+  title: "DPD Agro fresh — Wholesale Produce & Mushrooms",
   description:
     "B2B wholesale mushrooms and exotic produce delivered across Mumbai, Pune, Kolhapur, Nashik, Surat, and Vadodara. MOQ 100 kg. COD & Bank Transfer.",
 };

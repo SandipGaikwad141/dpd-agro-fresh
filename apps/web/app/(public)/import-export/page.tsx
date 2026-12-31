@@ -27,7 +27,7 @@ export default function ImportExportPage() {
             Bridging Growers<br className="hidden sm:block" /> and Bulk Markets
           </h1>
           <p className="mx-auto max-w-2xl text-base sm:text-lg text-forest-100/90 leading-relaxed">
-            DPD Agro Enterprises specializes in reliable wholesale sourcing and
+            DPD Agro fresh specializes in reliable wholesale sourcing and
             supply of premium exotic vegetables across Maharashtra and Gujarat.
           </p>
         </div>

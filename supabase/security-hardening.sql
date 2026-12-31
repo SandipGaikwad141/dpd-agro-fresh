@@ -1,4 +1,4 @@
--- DPD Agro Enterprises — Supabase Security & RLS Hardening
+-- DPD Agro fresh — Supabase Security & RLS Hardening
 -- Run this script once in the Supabase SQL Editor before client handover.
 -- Safe and idempotent: enables RLS, prevents role escalation, and locks admin tables.
 

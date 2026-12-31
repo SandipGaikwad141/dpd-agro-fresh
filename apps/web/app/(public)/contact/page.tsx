@@ -18,7 +18,7 @@ export default function ContactPage() {
   const supabase = createClient();
   
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919999999999";
-  const whatsappMessage = encodeURIComponent("Hello DPD Agro Enterprises, I would like to discuss a bulk order.");
+  const whatsappMessage = encodeURIComponent("Hello DPD Agro fresh, I would like to discuss a bulk order.");
   const whatsappLink = `https://wa.me/${whatsappNumber}?text=${whatsappMessage}`;
 
   const handleSubmit = async (e: React.FormEvent) => {

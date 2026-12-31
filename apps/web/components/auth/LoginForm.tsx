@@ -41,7 +41,7 @@ export default function LoginForm({ redirectUrl }: { redirectUrl: string }) {
       
       <div className="text-center">
         <div className="mx-auto mb-6 flex justify-center">
-          <Image src="/logo.png" alt="DPD Agro Enterprises Logo" width={100} height={100} className="object-contain" priority />
+          <Image src="/logo.png" alt="DPD Agro fresh Logo" width={100} height={100} className="object-contain" priority />
         </div>
         <h2 className="text-3xl font-extrabold tracking-tight text-forest-700">
           Welcome Back

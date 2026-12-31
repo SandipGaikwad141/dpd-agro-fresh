@@ -41,14 +41,14 @@ export default function Footer() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1">
                 <Image
                   src="/logo.png"
-                  alt="DPD Agro Enterprises"
+                  alt="DPD Agro fresh"
                   width={32}
                   height={32}
                   className="object-contain"
                 />
               </div>
               <span className="font-display text-lg font-semibold leading-tight text-white">
-                DPD Agro Enterprises
+                DPD Agro fresh
               </span>
             </Link>
             <p className="text-sm leading-relaxed text-forest-100/80 max-w-xs">

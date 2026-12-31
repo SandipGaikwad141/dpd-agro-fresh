@@ -1,10 +1,10 @@
-# DPD Agro Enterprises – Mushroom Business Management Platform
+# DPD Agro fresh – Mushroom Business Management Platform
 
 A modern digital platform designed to streamline mushroom business operations, product management, customer interactions, and online ordering.
 
 ## About the Project
 
-DPD Agro Enterprises is a business-focused web application developed to support mushroom trading operations through a centralized digital platform.
+DPD Agro fresh is a business-focused web application developed to support mushroom trading operations through a centralized digital platform.
 
 The platform aims to provide customers with a convenient way to explore mushroom products and help the business manage its digital operations efficiently.
 
@@ -30,7 +30,7 @@ The platform aims to provide customers with a convenient way to explore mushroom
 ## Project Structure
 
 ```text
-dpd-agro-enterprises/
+dpd-agro-fresh/
 ├── apps/
 │   ├── web/
 │   └── mobile/
@@ -58,4 +58,4 @@ LinkedIn: https://linkedin.com/in/sandip-gaikwad-53246028b
 
 ---
 
-*Developed as a digital business solution for DPD Agro Enterprises.*
+*Developed as a digital business solution for DPD Agro fresh.*

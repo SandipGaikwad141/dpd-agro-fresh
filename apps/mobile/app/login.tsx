@@ -38,7 +38,7 @@ export default function LoginScreen() {
           <View className="bg-forest-600 p-4 rounded-2xl mb-4">
             <Sprout size={48} color="white" />
           </View>
-          <Text className="text-3xl font-bold text-forest-700">DPD Agro Enterprises</Text>
+          <Text className="text-3xl font-bold text-forest-700">DPD Agro fresh</Text>
           <Text className="text-neutral-500 mt-2">B2B Wholesale Portal</Text>
         </View>
 
